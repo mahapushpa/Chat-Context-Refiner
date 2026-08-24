@@ -1,0 +1,36 @@
+<div class="conversation-container">
+  <article data-testid="conversation-turn-2" data-message-author-role="user">
+    <div class="whitespace-pre-wrap">How should we structure the initialization steps?</div>
+  </article>
+  
+  <article data-testid="conversation-turn-3" data-message-author-role="assistant">
+    <div class="markdown prose">
+      <h2>Initialization Plan</h2>
+      <p>Here are the <strong>required</strong> steps to initialize the environment:</p>
+      <ol>
+        <li>Verify the <code>local_ai_context_manager</code> native host registration.</li>
+        <li>Select the local Markdown Master file.</li>
+        <li>Execute <code>master.read</code> to confirm access.</li>
+      </ol>
+      <p>Sample initialization snippet:</p>
+      <pre><code class="language-javascript">const host = 'local_ai_context_manager';
+const result = await sendNative(host, { action: 'master.read' });
+console.log(result);</code></pre>
+      <blockquote>Ensure that the native host batch script has @echo off enabled.</blockquote>
+    </div>
+    <div data-testid="conversation-turn-action-bar">
+      <button aria-label="Copy code">Copy</button>
+      <button aria-label="Good response"><svg></svg></button>
+    </div>
+  </article>
+
+  <article data-testid="conversation-turn-4" data-message-author-role="user">
+    <div class="whitespace-pre-wrap">Agreed. Let's keep M2 narrow.</div>
+  </article>
+
+  <article data-testid="conversation-turn-5" data-message-author-role="assistant">
+    <div class="markdown prose">
+      <p>Then M3 will focus strictly on conversation extraction.</p>
+    </div>
+  </article>
+</div>

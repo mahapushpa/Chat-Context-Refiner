@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Local AI Project Context Manager",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Local AI Project Context Manager — Personal context manager for ChatGPT",
   "browser_specific_settings": {
     "gecko": {
@@ -11,7 +11,13 @@
   },
   "permissions": [
     "nativeMessaging",
-    "storage"
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*"
   ],
   "action": {
     "default_popup": "popup/popup.html",
@@ -31,4 +37,3 @@
     "96": "icons/icon-96.svg"
   }
 }
-

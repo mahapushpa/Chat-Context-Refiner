@@ -11,3 +11,4 @@ This is a sample Project Master file used to test controlled filesystem reading 
 ## 3. Accepted Decisions
 - 2026-08-24: Host exposes application-specific action `master.read`.
 - 2026-08-24: Only `.md` markdown files are permitted targets.
+

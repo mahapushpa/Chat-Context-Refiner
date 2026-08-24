@@ -21,7 +21,7 @@
 }
 
 body {
-  width: 420px;
+  width: 440px;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-family);
@@ -196,7 +196,7 @@ body {
   color: #ffffff;
   border: none;
   border-radius: 6px;
-  padding: 8px 14px;
+  padding: 9px 14px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -243,6 +243,107 @@ body {
 .secondary-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Stats Row */
+.stats-row {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.stat-badge {
+  flex: 1;
+  background-color: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.stat-label {
+  color: var(--text-secondary);
+}
+
+.stat-val {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.stat-user .stat-val {
+  color: var(--accent-cyan);
+}
+
+.stat-assistant .stat-val {
+  color: var(--accent-green);
+}
+
+/* Transcript Container */
+.transcript-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.transcript-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.message-item {
+  background-color: #090d16;
+  border-radius: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.message-user {
+  border-left: 3px solid var(--accent-cyan);
+}
+
+.message-assistant {
+  border-left: 3px solid var(--accent-green);
+}
+
+.message-role {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.message-user .message-role {
+  color: var(--accent-cyan);
+}
+
+.message-assistant .message-role {
+  color: var(--accent-green);
+}
+
+.message-text {
+  font-family: var(--font-family);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .host-info {

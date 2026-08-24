@@ -18,70 +18,118 @@
         </svg>
         <span class="app-name">Local AI Context Manager</span>
       </div>
-      <span class="badge">Milestone 2</span>
+      <span class="badge">Milestone 3</span>
     </header>
 
-    <!-- Master Selection & Controlled Access Card -->
+    <!-- Milestone 3: Current Conversation Acquisition Card -->
     <section class="card">
       <div class="card-header">
+        <span class="card-title">Current Conversation</span>
+        <div class="status-indicator">
+          <span id="chat-status-dot" class="dot dot-idle"></span>
+          <span id="chat-status-text" class="status-label">Ready</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-read-chat" class="primary-btn">
+          <span class="btn-text">Read Current Conversation</span>
+        </button>
+      </div>
+
+      <!-- Extraction Stats Summary -->
+      <div id="chat-stats-box" class="stats-row hidden">
+        <div class="stat-badge">
+          <span class="stat-label">Messages:</span>
+          <span id="stat-total" class="stat-val">0</span>
+        </div>
+        <div class="stat-badge stat-user">
+          <span class="stat-label">User:</span>
+          <span id="stat-user" class="stat-val">0</span>
+        </div>
+        <div class="stat-badge stat-assistant">
+          <span class="stat-label">Assistant:</span>
+          <span id="stat-assistant" class="stat-val">0</span>
+        </div>
+      </div>
+
+      <!-- Chronological Transcript Preview -->
+      <div id="chat-transcript-box" class="transcript-container hidden">
+        <div class="transcript-header">
+          <span class="log-label">Chronological Transcript:</span>
+        </div>
+        <div id="chat-messages-list" class="messages-list"></div>
+      </div>
+
+      <!-- Error Display -->
+      <div id="chat-error-box" class="error-block hidden">
+        <span id="chat-error-text"></span>
+      </div>
+    </section>
+
+    <!-- Milestone 2: Project Master Selection Card -->
+    <details class="card collapsible-card">
+      <summary class="card-header summary-header">
         <span class="card-title">Project Master (.md)</span>
         <div class="status-indicator">
           <span id="master-status-dot" class="dot dot-idle"></span>
           <span id="master-status-text" class="status-label">No Master Selected</span>
         </div>
-      </div>
+      </summary>
 
-      <div class="input-group">
-        <label for="master-path-input" class="input-label">Local File Path:</label>
-        <input 
-          type="text" 
-          id="master-path-input" 
-          class="text-input" 
-          placeholder="e.g. E:\path\to\project_master.md" 
-          spellcheck="false" 
-          autocomplete="off" 
-        />
-      </div>
-
-      <div class="btn-row">
-        <button id="btn-read-master" class="primary-btn">
-          <span class="btn-text">Read Master</span>
-        </button>
-      </div>
-
-      <!-- Master File Metadata & Diagnostics -->
-      <div id="master-meta-box" class="host-info hidden">
-        <div class="info-row">
-          <span class="info-label">File:</span>
-          <span id="meta-filename" class="info-value">--</span>
+      <div class="collapsible-body">
+        <div class="input-group">
+          <label for="master-path-input" class="input-label">Local File Path:</label>
+          <input 
+            type="text" 
+            id="master-path-input" 
+            class="text-input" 
+            placeholder="e.g. E:\path\to\project_master.md" 
+            spellcheck="false" 
+            autocomplete="off" 
+          />
         </div>
-        <div class="info-row">
-          <span class="info-label">Size:</span>
-          <span id="meta-filesize" class="info-value">--</span>
+
+        <div class="btn-row">
+          <button id="btn-read-master" class="secondary-btn">
+            <span class="btn-text">Read Master</span>
+          </button>
         </div>
-        <div class="info-row">
-          <span class="info-label">Last Modified:</span>
-          <span id="meta-filemtime" class="info-value">--</span>
+
+        <!-- Master File Metadata -->
+        <div id="master-meta-box" class="host-info hidden">
+          <div class="info-row">
+            <span class="info-label">File:</span>
+            <span id="meta-filename" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Size:</span>
+            <span id="meta-filesize" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Last Modified:</span>
+            <span id="meta-filemtime" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Read Latency:</span>
+            <span id="meta-latency" class="info-value">-- ms</span>
+          </div>
         </div>
-        <div class="info-row">
-          <span class="info-label">Read Latency:</span>
-          <span id="meta-latency" class="info-value">-- ms</span>
+
+        <!-- Master Content Preview -->
+        <div id="master-content-box" class="log-block hidden">
+          <span class="log-label">Content Preview:</span>
+          <pre id="master-content-preview" class="code-block"></pre>
+        </div>
+
+        <!-- Master Error Display -->
+        <div id="master-error-box" class="error-block hidden">
+          <span id="master-error-text"></span>
         </div>
       </div>
+    </details>
 
-      <!-- Master Content Preview -->
-      <div id="master-content-box" class="log-block hidden">
-        <span class="log-label">Content Preview:</span>
-        <pre id="master-content-preview" class="code-block"></pre>
-      </div>
-
-      <!-- Error Message Display -->
-      <div id="master-error-box" class="error-block hidden">
-        <span id="master-error-text"></span>
-      </div>
-    </section>
-
-    <!-- Native Host Diagnostic Card (Ping/Pong) -->
+    <!-- Milestone 1: Native Host Diagnostic (Ping/Pong) -->
     <details class="card collapsible-card">
       <summary class="card-header summary-header">
         <span class="card-title">Native Host Diagnostic</span>
@@ -117,7 +165,7 @@
     </details>
 
     <footer class="footer">
-      <span>Target: Firefox Desktop MV3 • Controlled Local Access</span>
+      <span>Target: Firefox Desktop MV3 • Controlled Local Extraction</span>
     </footer>
   </div>
 
