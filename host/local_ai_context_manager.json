@@ -1,0 +1,9 @@
+{
+  "name": "local_ai_context_manager",
+  "description": "Local AI Project Context Manager Native Host",
+  "path": "e:\\1_geo\\Development\\Software\\Local-Hydration-Engine\\host\\host.bat",
+  "type": "stdio",
+  "allowed_extensions": [
+    "local-ai-project-context-manager@local.dev"
+  ]
+}

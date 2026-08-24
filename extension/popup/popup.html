@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local AI Project Context Manager</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo-title">
+        <svg class="app-icon" viewBox="0 0 48 48" width="24" height="24">
+          <rect width="48" height="48" rx="8" fill="#1e293b"/>
+          <path d="M14 12h20a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2z" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M18 20h12M18 24h8M18 28h10" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="34" cy="34" r="5" fill="#10b981"/>
+        </svg>
+        <span class="app-name">Local AI Context Manager</span>
+      </div>
+      <span class="badge">Milestone 1</span>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Native Messaging Host</span>
+        <div class="status-indicator">
+          <span id="status-dot" class="dot dot-idle"></span>
+          <span id="status-text" class="status-label">Not Tested</span>
+        </div>
+      </div>
+      
+      <div class="host-info">
+        <div class="info-row">
+          <span class="info-label">Host Identifier:</span>
+          <span class="info-value"><code>local_ai_context_manager</code></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Transport:</span>
+          <span class="info-value">Stdio (32-bit LE Framing)</span>
+        </div>
+      </div>
+
+      <button id="btn-ping" class="primary-btn">
+        <span class="btn-text">Test Host Connection</span>
+      </button>
+    </section>
+
+    <section id="results-card" class="card hidden">
+      <div class="card-header">
+        <span class="card-title">Diagnostic Results</span>
+        <span id="latency-badge" class="latency-badge">-- ms</span>
+      </div>
+      <div class="log-container">
+        <div class="log-block">
+          <span class="log-label">Request Payload:</span>
+          <pre id="req-log" class="code-block"></pre>
+        </div>
+        <div class="log-block">
+          <span class="log-label">Response Payload:</span>
+          <pre id="res-log" class="code-block"></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Target: Firefox Desktop MV3 • Local Host Only</span>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

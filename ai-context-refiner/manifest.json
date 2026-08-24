@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "AI Context Refiner & Hydration Engine",
+  "version": "1.0.0",
+  "description": "Progressively syncs, refines, and stores highly optimized AI chat contexts locally.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "action": {
+    "default_area": "navbar",
+    "default_popup": "popup.html",
+    "default_title": "AI Context Refiner"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": ["db.js", "content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d}",
+      "strict_min_version": "109.0"
+    }
+  }
+}

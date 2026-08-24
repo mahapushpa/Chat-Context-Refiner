@@ -1,0 +1,1281 @@
+# Local AI Project Context Manager
+## Phase 1 — Master Baseline
+### Product, Architecture and Development Planning Baseline
+
+> **Status:** Phase 1 milestone draft  
+> **Purpose:** Establish one mature, clear baseline before preparing the coding-AI development prompt.  
+> **Primary V1 form:** Firefox WebExtension for use with the current open ChatGPT conversation.
+
+---
+
+# 1. Product Definition
+
+The **Local AI Project Context Manager** is a simple, single-user, same-machine Firefox extension for preserving useful knowledge from AI conversations.
+
+Its purpose is to maintain a compact, authoritative local **Project Master** while the AI conversation remains a working space.
+
+The central principle is:
+
+> **The conversation can be messy. The Project Master should remain clean.**
+
+The extension is primarily intended for technical work such as:
+
+- embedded systems
+- hardware
+- firmware
+- software
+- research
+- testing and validation
+- technical documentation
+
+It can also support a compact summary for general conversations.
+
+The product is local-first and personal. It is not intended to become a collaboration, cloud-storage, project-management, or autonomous-agent system.
+
+---
+
+# 2. The Problem Being Solved
+
+Long AI conversations naturally accumulate:
+
+- obsolete decisions
+- repeated explanations
+- discarded alternatives
+- temporary experiments
+- contradictory statements
+- old assumptions
+- irrelevant discussion
+
+The problem is not that the conversation contains these things. The problem occurs when old information is carried forward as if it were still current.
+
+The practical objective is:
+
+> **Keep the current useful project state while removing superseded information from the active Master.**
+
+This is a progressive **Compress-and-Replace** process, not a conversation archive.
+
+No fixed token-saving percentage is promised.
+
+---
+
+# 3. Core Working Model
+
+There are two complementary environments.
+
+## 3.1 ChatGPT Conversation — Working Space
+
+The current open ChatGPT conversation is used for:
+
+- discussion
+- brainstorming
+- questions
+- experimentation
+- reasoning
+- testing alternatives
+- corrections
+- temporary ideas
+- deciding between options
+
+The conversation may be long or messy. That is acceptable.
+
+## 3.2 Project Master — Authoritative State
+
+The local Markdown Master contains only useful, accepted, current project knowledge:
+
+- requirements
+- constraints
+- current specifications
+- accepted decisions
+- open items
+- useful references
+- significant historical decisions where future value exists
+
+The Master is the authoritative current project state.
+
+### Authority Rule
+
+> **An AI statement is not automatically project truth.**
+>
+> **Only accepted information becomes project truth.**
+
+---
+
+# 4. Fundamental Principles
+
+1. The local Project Master is authoritative.
+2. The current ChatGPT conversation is a working space, not permanent project memory.
+3. AI may propose; the user decides what becomes accepted knowledge.
+4. The Master stores useful knowledge, not conversation history.
+5. Normal conversation does not automatically modify the Master.
+6. Updating is explicitly initiated by the user.
+7. No accepted Master change occurs without user approval.
+8. The current Master should contain the latest accepted state only.
+9. Superseded information should normally be removed from the active Master.
+10. Significant historical decisions may be retained in a History section at the end.
+11. Prefer simple, reliable behaviour over sophisticated automation.
+12. Prefer reliable **silver** capability over fragile **gold** capability.
+13. The Master remains a normal editable Markdown file.
+14. The tool must not silently delete or alter accepted project data.
+15. The design must not depend on capabilities that the AI/browser environment cannot reliably provide.
+
+---
+
+# 5. V1 Application Form
+
+## 5.1 Primary Platform
+
+V1 is a **Firefox Desktop WebExtension**.
+
+The extension is used while working in ChatGPT.
+
+Chrome, Google, Edge, Safari, and other browsers are outside the current V1 scope.
+
+The architecture should remain reasonably portable where this costs little, but cross-browser implementation is not a V1 requirement.
+
+## 5.2 Why Firefox Extension
+
+The extension is useful because the user already works in the browser-based AI conversation.
+
+It can provide:
+
+- a direct user action such as **Update Master**
+- access to the current open conversation where Firefox permits it
+- a simple project/master interface alongside the conversation
+- preparation of current Master context for a new chat
+- a local-file workflow without requiring a separate desktop application
+
+The extension should not attempt to become a second AI chat application.
+
+## 5.3 Authentication
+
+The primary workflow assumes the user is already logged in to ChatGPT in Firefox.
+
+V1 should not require the user to enter or store their ChatGPT password.
+
+A separate user-managed OpenAI API key is not a prerequisite for the browser workflow.
+
+The extension must not attempt to extract browser credentials, session cookies, or authentication secrets.
+
+The exact technical mechanism for communicating with ChatGPT remains a development-stage decision and must respect the capabilities and restrictions of Firefox and the ChatGPT web application.
+
+---
+
+# 6. V1 Working Scope
+
+The core V1 workflow is:
+
+```text
+Current Open Chat
+       +
+Current Project Master
+       ↓
+Update Master
+       ↓
+Identify meaningful changes
+       ↓
+Generate proposed changes
+       ↓
+User Review
+       ↓
+Accept / Modify / Reject
+       ↓
+Safe Commit
+       ↓
+Updated Project Master
+```
+
+If nothing meaningful changed:
+
+> **No Master Update Required.**
+
+The extension should not continuously analyse every message.
+
+The user decides when reconciliation is needed.
+
+---
+
+# 7. The Most Important Operation — Update Master
+
+The main purpose of the extension is not merely to store a file.
+
+It is to reconcile:
+
+> **What has changed in the current conversation since the last useful Master update?**
+
+The normal update should therefore use:
+
+- the current Master
+- the current open ChatGPT conversation
+- the last known update checkpoint, where reliably available
+
+The goal is to process the **new discussion since the last sync**, rather than repeatedly treating the entire conversation as new.
+
+## 7.1 Update Checkpoint
+
+Where technically possible, the extension should remember a lightweight checkpoint such as:
+
+- message identifier
+- selected message range
+- conversation position
+- timestamp
+- or another reliable marker
+
+The checkpoint is an implementation aid, not project truth.
+
+## 7.2 Full Reconciliation Fallback
+
+If the checkpoint is unavailable, unreliable, or the user requests it, the extension may perform a broader reconciliation using the current conversation and Master.
+
+The user should be able to request a fresh/full reconciliation when needed.
+
+The system must not silently assume that a missing checkpoint means that all old content is new.
+
+---
+
+# 8. Information Lifecycle
+
+```text
+Conversation
+     ↓
+Candidate Information
+     ↓
+Proposed Change
+     ↓
+User Review
+     ├── No Change
+     ├── Minor Change
+     ├── Major Change
+     ├── Reject
+     └── Add Better
+     ↓
+Accepted Master
+```
+
+## Proposed
+
+A suggestion from the user or AI is not yet project truth.
+
+## Accepted
+
+Information explicitly accepted by the user becomes current project knowledge.
+
+## Open / Unconfirmed
+
+Useful information that is not confirmed remains outside accepted project facts.
+
+## Rejected
+
+Rejected information does not enter the active Master.
+
+## Obsolete / Superseded
+
+Previously accepted information that is no longer applicable is normally removed or replaced in the active Master.
+
+Only historically valuable information should remain in History.
+
+---
+
+# 9. Change Classification
+
+The user-facing review model is intentionally simple.
+
+### No Change
+
+The current Master is already correct.
+
+### Minor Change
+
+A small correction or improvement.
+
+### Major Change
+
+A meaningful change affecting requirements, architecture, specifications, or important decisions.
+
+### Reject
+
+The proposed change is not adopted.
+
+### Add Better
+
+A useful improvement is added without replacing valid existing information.
+
+The AI may recommend a classification.
+
+**The user decides.**
+
+Internal implementation may use operations such as add, modify, replace, remove, clarify, or supersede. These are implementation details, not additional user decisions.
+
+---
+
+# 10. Master Content
+
+The Master should remain compact and practical.
+
+Recommended technical structure:
+
+```text
+Project Name
+
+1. Executive Summary
+2. Requirements
+3. Constraints
+4. Current Technical Specifications
+5. Accepted Decisions
+6. Open Items
+7. Implementation References
+8. History
+```
+
+## 10.1 Executive Summary
+
+Short description of the project, objective, major constraints, and current state.
+
+## 10.2 Requirements
+
+What the project must do.
+
+## 10.3 Constraints
+
+What the project must respect.
+
+## 10.4 Current Technical Specifications
+
+Current accepted technical details.
+
+## 10.5 Accepted Decisions
+
+Important decisions defining the current direction.
+
+## 10.6 Open Items
+
+Genuine unresolved matters.
+
+## 10.7 Implementation References
+
+References to source files, drawings, code, documents, and other supporting material.
+
+## 10.8 History
+
+Only meaningful historical changes whose context may matter later.
+
+Routine edits, rejected ideas, obsolete details, and ordinary discussion do not belong here.
+
+---
+
+# 11. General Conversation Mode
+
+For non-project conversations, the extension may use a simpler summary structure:
+
+```text
+1. Summary
+2. Important Points
+3. Decisions or Conclusions
+4. Action Items
+5. Open Questions
+6. Useful References
+7. History
+```
+
+The user selects the mode.
+
+Automatic mode detection is not required for V1.
+
+---
+
+# 12. What Belongs in the Master
+
+Keep information because it is useful for future work.
+
+Typical examples:
+
+- new decisions
+- corrected information
+- materially changed information
+- requirements
+- constraints
+- current specifications
+- important open items
+- significant improvements
+- useful implementation references
+- meaningful historical decisions
+
+The governing question is:
+
+> **What from this discussion is worth remembering for future work?**
+
+Not:
+
+> **How much of this conversation can be saved?**
+
+---
+
+# 13. What Does Not Belong in the Active Master
+
+Normally exclude:
+
+- ordinary conversation
+- brainstorming
+- repeated explanations
+- temporary ideas
+- AI guesses
+- unconfirmed assumptions
+- superseded information
+- rejected alternatives with no future value
+- duplicated source-file content
+- complete conversation history
+
+The Master should become progressively cleaner, not progressively larger.
+
+---
+
+# 14. Progressive Refinement — Compress and Replace
+
+The Master is not an append-only log.
+
+The intended behaviour is:
+
+```text
+Discussion
+    ↓
+Useful Information
+    ↓
+Proposal
+    ↓
+Review
+    ↓
+Accepted Knowledge
+    ↓
+Replace / Update Relevant Master Section
+```
+
+Example:
+
+If an earlier decision says:
+
+> Feature X is planned.
+
+and the current discussion establishes:
+
+> Feature X is no longer required.
+
+the active Master should contain the current accepted decision, not both statements.
+
+If the reason for the change is important for future work, a short History entry may be retained.
+
+---
+
+# 15. Proposal Model
+
+A proposal must not directly modify the Master.
+
+Conceptually it contains:
+
+```text
+Target Section
+Change Type
+Current Information
+Proposed Information
+Reason
+Affected Sections
+Source / Evidence, where practical
+Review Status
+```
+
+The exact machine-readable proposal format is deliberately deferred.
+
+The design should not depend on elaborate hidden AI commands.
+
+---
+
+# 16. Section-Oriented Updating
+
+The extension should update the relevant Master section rather than continually appending new versions of the same information.
+
+Normal targeting should use Markdown heading paths.
+
+Example:
+
+```markdown
+## Current Technical Specifications
+```
+
+Optional stable block identifiers may be introduced only if actual implementation experience shows that headings are insufficient.
+
+If a target is ambiguous, renamed, duplicated, or uncertain:
+
+> **Do not silently replace it.**
+
+Require review.
+
+---
+
+# 17. User Review
+
+The user reviews proposed changes before they become project knowledge.
+
+Show only relevant changes.
+
+Conceptually:
+
+```text
+CURRENT
+   ↓
+PROPOSED
+```
+
+A visual/side-by-side diff is desirable.
+
+The user can:
+
+- accept all
+- accept selected changes
+- modify a proposal
+- reject selected changes
+- reject all
+
+The AI proposal is never final by itself.
+
+---
+
+# 18. Dependencies and Conflicts
+
+A change may affect more than one Master section.
+
+Example:
+
+```text
+Requirement changed
+       ↓
+Specification affected
+       ↓
+Decision affected
+```
+
+The extension should identify affected sections for review.
+
+It must not silently cascade semantic changes.
+
+If current conversation information conflicts with accepted Master information:
+
+```text
+Conflict detected
+       ↓
+User decides
+```
+
+The extension must not silently choose which project fact is correct.
+
+---
+
+# 19. Master Version and Stale Proposal Protection
+
+A proposal should be tied to the Master state from which it was generated.
+
+A practical mechanism is:
+
+```text
+Proposal base hash
+        =
+Current Master hash?
+```
+
+If yes, continue.
+
+If no:
+
+```text
+Proposal is stale
+       ↓
+Recalculate / Review
+```
+
+A proposal created from an older Master must never be blindly applied over a newer Master.
+
+This is especially important if the user manually edits the Master before approving a proposal.
+
+---
+
+# 20. Manual Editing
+
+The Master remains an ordinary Markdown file.
+
+The user may edit it outside the extension.
+
+The file remains authoritative.
+
+The extension should detect relevant external modification using a content hash or equivalent reliable mechanism rather than relying only on file timestamps.
+
+If a pending proposal was created from an older version:
+
+> **Do not blindly apply it.**
+
+Recalculate or request fresh review.
+
+---
+
+# 21. Local Master Storage
+
+The primary project data model is intentionally simple:
+
+> **Markdown + filesystem.**
+
+No database is required for the Master.
+
+### SQLite
+
+Not required for V1.
+
+It should only be introduced if actual implementation demonstrates a clear need that cannot be handled simply with files.
+
+### JSON
+
+Not required as the project-data store.
+
+Small internal transient data may use JSON if technically convenient, but JSON is not part of the Master architecture.
+
+### TOML
+
+Not required as the project-data store or mandatory configuration layer.
+
+### Metadata
+
+If useful, lightweight Markdown front matter may contain simple metadata such as:
+
+```yaml
+---
+project_name: Example
+content_mode: technical
+master_version: 1
+---
+```
+
+Metadata must remain optional and must not make the Markdown unusable outside the extension.
+
+---
+
+# 22. Supporting Files
+
+Supporting files may be explicitly selected by the user or otherwise reliably associated with the project workflow.
+
+Examples:
+
+- source code
+- drawings
+- specifications
+- documents
+- images
+- data files
+
+The Master should reference supporting files rather than unnecessarily copying their contents.
+
+Example:
+
+```markdown
+- `hardware/schematic/rev_b.pdf` — Main interface schematic
+```
+
+A missing referenced file should be reported.
+
+A changed supporting file must not automatically change accepted Master content.
+
+The extension should not upload supporting files to an AI service unless the user explicitly requests or selects them for an operation.
+
+---
+
+# 23. History
+
+History is deliberately small.
+
+It exists to preserve meaningful context when an accepted decision changes.
+
+Example:
+
+```markdown
+## History
+
+### 2026-08-23 — Application platform changed
+Initial desktop/Python direction was replaced by a Firefox WebExtension for V1.
+Reason: the application is intended to be used directly with the browser-based AI conversation.
+```
+
+History should not become a second Master.
+
+Use it only when the historical reason may prevent confusion later.
+
+---
+
+# 24. Safe Commit and Recovery
+
+The application must protect the last accepted Master.
+
+A simple mechanism is sufficient:
+
+```text
+Current Master
+     ↓
+Generate Proposed Master
+     ↓
+Validate
+     ↓
+User Approval
+     ↓
+Preserve Previous Valid Master
+     ↓
+Replace Current Master
+```
+
+At minimum, the immediately previous valid Master must remain recoverable.
+
+V1 does not require:
+
+- complex recovery architecture
+- cloud recovery
+- forensic recovery
+- browser-cache reconstruction
+- multiple automatic backup generations
+
+Git may later provide deeper project history.
+
+The core safety rule is:
+
+> **Never lose the last accepted Master because of an incomplete or failed update.**
+
+---
+
+# 25. Data Ownership and Privacy
+
+The project data is local to the user's machine.
+
+Privacy and ownership are not intended to become an independent enterprise-policy architecture for this tool.
+
+The user's normal policies for the machine, filesystem, Firefox, ChatGPT account, and AI service remain applicable.
+
+Practical requirements:
+
+- do not silently delete project data
+- do not silently modify accepted project information
+- send only the context required for the requested AI operation
+- do not unnecessarily transmit the complete Master
+- do not upload supporting files without user selection
+- do not log sensitive project/conversation content by default
+- do not store ChatGPT passwords or authentication secrets
+
+Local storage does not mean that information sent to an AI provider remains local.
+
+---
+
+# 26. Destructive Operations
+
+The extension must not automatically:
+
+- delete the Master
+- delete accepted information
+- delete supporting files
+- delete conversations
+
+Deletion or archive decisions remain with the user.
+
+The earlier **Finalize and Purge** concept is not part of V1.
+
+---
+
+# 27. Firefox Integration Boundary
+
+The extension is intended to work with the current open ChatGPT page.
+
+However, the design must distinguish the product objective from browser implementation details.
+
+The extension must not assume:
+
+- unrestricted access to ChatGPT internals
+- a permanent or stable ChatGPT DOM
+- hidden/private ChatGPT APIs
+- system-message injection
+- permission to modify ChatGPT behaviour in unsupported ways
+- perfect conversation extraction
+- perfect automatic message classification
+
+If Firefox or ChatGPT prevents a desired operation, the extension should use a simpler reliable fallback.
+
+Examples of acceptable fallback:
+
+- user selects/copies conversation content
+- user pastes/imports content
+- extension generates a prompt/context package for the user
+- user confirms an operation explicitly
+
+> **The product must not depend on a capability that the environment cannot reliably provide.**
+
+---
+
+# 28. DOM Dependency
+
+The browser page's DOM is the HTML structure used to display the ChatGPT conversation.
+
+If the extension reads visible conversation content from the page, it may depend on that structure.
+
+This is a technical integration dependency, not part of the Project Master model.
+
+Therefore:
+
+- keep DOM-specific code isolated
+- do not spread DOM assumptions through the core
+- expect selectors/structure to require maintenance
+- provide a manual import/paste fallback
+- do not make the Master architecture dependent on DOM scraping
+
+This keeps a ChatGPT UI change from becoming a redesign of the whole application.
+
+---
+
+# 29. No Multiple-Chat Management in V1
+
+V1 works with the **current open ChatGPT conversation**.
+
+The extension does not need to:
+
+- search all ChatGPT history
+- manage multiple ChatGPT conversations
+- synchronize several open chats
+- merge independent chat histories automatically
+
+The Project Master may eventually be useful across many chats, but the extension does not need a multi-chat management system to achieve the core objective.
+
+When starting a new chat, the current Master can be used as the project context.
+
+---
+
+# 30. Context Hydration
+
+Hydration means preparing the current accepted Master for a new AI session.
+
+```text
+Current Master
+     ↓
+Prepare Project Context
+     ↓
+New ChatGPT Session
+     ↓
+Continue Work
+```
+
+The Master represents the current accepted project state.
+
+It must not be falsely described as:
+
+- a guaranteed system message
+- absolute truth
+- 100% accurate AI memory
+
+For V1, the simplest reliable method is to provide the current Master as project context.
+
+The extension should not assume that it can inject a true system message into ChatGPT.
+
+---
+
+# 31. New Chat Behaviour
+
+Starting a new chat is optional.
+
+The user may:
+
+- continue the current conversation
+- start a new ChatGPT conversation using the current Master
+- start an unrelated conversation
+
+The extension should not force a new-chat workflow.
+
+The old conversation remains untouched.
+
+---
+
+# 32. User Interface Scope
+
+Keep V1 small.
+
+Primary actions:
+
+- **Open Project**
+- **Create Project / Master**
+- **Update Master**
+- **Review Changes**
+- **Start New Chat Context**
+- **Open Master**
+
+Useful status states:
+
+- No project selected
+- No Master created
+- Master current
+- Master modified externally
+- Proposal ready for review
+- Proposal stale
+- Conflict requires review
+- Validation failed
+- Update failed
+- Update committed
+- AI integration unavailable
+- Referenced file missing
+
+Avoid a large dashboard.
+
+The extension should feel like a small engineering utility, not a project-management application.
+
+---
+
+# 33. User Authority
+
+The user controls:
+
+- project creation
+- Master creation
+- project/mode selection
+- Update Master
+- proposal acceptance
+- proposal modification
+- proposal rejection
+- History retention
+- new-chat context preparation
+- deletion/archive decisions
+
+The AI assists with analysis and proposals.
+
+The AI does not become the autonomous project authority.
+
+---
+
+# 34. Provider Boundary
+
+V1 is designed primarily around ChatGPT/OpenAI because that is the intended working environment.
+
+Provider-specific browser integration should remain isolated from the core logic.
+
+Provider-independent responsibilities include:
+
+- Markdown Master handling
+- project organization
+- proposal/review workflow
+- diff/review
+- version handling
+- stale detection
+- safe commit
+- backup/recovery
+- context preparation
+
+Additional AI providers are outside V1 scope.
+
+---
+
+# 35. What V1 Is Not
+
+The extension is not intended to become:
+
+- a team collaboration system
+- a multi-user knowledge base
+- a cloud-storage service
+- a cloud synchronization system
+- a cross-machine synchronization system
+- a source-control replacement
+- a backup application
+- a project-management system
+- an autonomous AI agent
+- a guaranteed factual-verification system
+- a security/privacy platform
+- a database-driven knowledge-management platform
+
+Its core responsibility is:
+
+```text
+Current AI Conversation
+        ↓
+Context Refinement
+        ↓
+Proposed Changes
+        ↓
+User Approval
+        ↓
+Local Project Master
+        ↓
+Future AI Context
+```
+
+---
+
+# 36. Architecture Direction for Development
+
+The implementation should separate the extension into simple responsibilities.
+
+Conceptually:
+
+```text
+Firefox Extension
+│
+├── Chat Integration
+│     └── current ChatGPT conversation acquisition
+│
+├── Master Manager
+│     └── Markdown file handling
+│
+├── Reconciliation Engine
+│     └── compare current discussion with Master
+│
+├── Proposal / Review
+│     └── change classification + diff
+│
+├── Commit / Recovery
+│     └── validation + previous-version protection
+│
+└── Context Preparation
+      └── prepare Master for new chat
+```
+
+The exact technology, file APIs, extension APIs, UI libraries, and proposal serialization should be selected during development after verifying Firefox capabilities.
+
+Do not build unnecessary infrastructure before the core workflow works.
+
+---
+
+# 37. Development Priority
+
+The first development target should prove the essential loop:
+
+```text
+Open Chat
+   ↓
+Load Master
+   ↓
+Update Master
+   ↓
+Detect useful changes
+   ↓
+Review proposal
+   ↓
+Accept / Modify / Reject
+   ↓
+Safely update Master
+```
+
+Then verify:
+
+1. current-chat acquisition
+2. incremental reconciliation/checkpointing
+3. full reconciliation fallback
+4. section-level replacement
+5. obsolete-information removal
+6. History handling
+7. visual diff/review
+8. stale proposal protection
+9. previous-version recovery
+10. new-chat context preparation
+
+Only after these work should convenience features be expanded.
+
+---
+
+# 38. Phase 1 Acceptance Boundary
+
+## Accepted
+
+- Firefox WebExtension as V1 application form
+- ChatGPT as the initial AI environment
+- current open chat as the working conversation
+- one authoritative local Markdown Master
+- local-first, single-user, same-machine operation
+- technical project mode
+- general conversation summary mode
+- explicit Update Master operation
+- reconciliation with the current Master
+- incremental update from the last checkpoint where possible
+- broader/full reconciliation fallback
+- Compress-and-Replace principle
+- user-approved proposals
+- No Change / Minor / Major / Reject / Add Better review model
+- section-oriented updating
+- obsolete-information removal from active Master
+- limited History section
+- visual diff/review concept
+- stale proposal protection
+- safe commit
+- one previous valid Master recovery copy
+- manual editing of Markdown
+- supporting-file references
+- new-chat context preparation
+- no silent deletion or modification
+- simple-first architecture
+- silver-over-gold principle
+- Markdown + filesystem as the primary data model
+- no required SQLite
+- no required JSON project-data store
+- no required TOML configuration layer
+
+## Deferred / Development Decisions
+
+- exact Firefox extension architecture
+- exact Manifest version/capabilities
+- exact ChatGPT conversation acquisition method
+- exact Firefox file-access mechanism
+- exact checkpoint mechanism
+- exact proposal serialization
+- exact Markdown parser
+- exact diff library
+- exact UI implementation
+- exact backup filename/layout
+- whether stable block IDs are needed
+- exact hydration interaction
+- exact handling of ChatGPT UI changes
+
+These should be resolved during development only where necessary.
+
+---
+
+# 39. Phase 1 Acceptance Criteria
+
+The Phase 1 baseline is considered implementation-ready when the future development can satisfy these conditions:
+
+1. The user can create a local Markdown Master.
+2. The extension works with the current open ChatGPT conversation.
+3. The user can explicitly request **Update Master**.
+4. The system can identify meaningful changes rather than simply append conversation text.
+5. Existing accepted information can be replaced by newer accepted information.
+6. Superseded information can be removed from the active Master.
+7. The system can distinguish proposed information from accepted information.
+8. The user can accept, modify, or reject proposed changes.
+9. Rejection leaves the Master unchanged.
+10. A failed update leaves the previous valid Master recoverable.
+11. An outdated proposal is detected as stale.
+12. The Master remains ordinary readable/editable Markdown.
+13. Manual Master edits are respected.
+14. A full reconciliation fallback exists when incremental acquisition is unavailable.
+15. A new AI session can be prepared from the current accepted Master.
+16. The extension does not require a separate ChatGPT password or stored browser credentials.
+17. The system does not silently delete project data.
+18. Core functionality remains understandable and useful without sophisticated infrastructure.
+
+---
+
+# 40. Development Prompt Preparation Boundary
+
+This document is the **single Phase 1 product and architecture baseline** for preparing the coding-AI development prompt.
+
+The future development prompt should derive requirements from this document.
+
+The coding AI must not silently:
+
+- reintroduce desktop/Python architecture
+- add SQLite merely because it is familiar
+- add JSON/TOML as a project database
+- expand V1 to Chrome or other browsers
+- create multi-chat management
+- invent cloud synchronization
+- require an API key when the browser workflow does not require one
+- depend on hidden ChatGPT capabilities
+- create complex recovery infrastructure
+- turn the tool into a project-management system
+
+Where this baseline intentionally leaves an implementation decision open, the coding prompt should either make a clearly stated engineering choice or ask for a decision before coding.
+
+---
+
+# 41. Final Design Principle
+
+> **Keep the extension small enough to build, but the Master reliable enough to trust.**
+
+---
+
+# Appendix A — Useful Concepts Retained from the Earlier Firefox Blueprint
+
+The earlier Firefox-oriented blueprint contained several useful ideas that are retained here as concepts, while its over-specific assumptions are not treated as requirements.
+
+## A.1 Dual-Track Model
+
+```text
+CHAT / WORKING SPACE          LOCAL MASTER
+--------------------          ----------------------
+Explore                       Current requirements
+Discuss                       Current constraints
+Test                          Accepted decisions
+Make mistakes                 Current specifications
+Try alternatives              Open items
+Correct                       Useful references
+```
+
+The two tracks are related but do not have equal authority.
+
+## A.2 Block-Oriented Updating
+
+The earlier `[UPDATE_BLOCK: Target Name]` idea captures a useful principle:
+
+> Update the intended Master section instead of continually appending another version.
+
+The exact command/tag mechanism is not adopted as a V1 requirement.
+
+## A.3 Visual Diff
+
+The earlier proposal for a side-by-side review panel is useful and retained as a UI direction.
+
+The specific Monaco or diff-match-patch choice is not fixed.
+
+## A.4 Local File as Durable State
+
+The earlier blueprint correctly identified the local Markdown file as the durable project state.
+
+The V1 design retains this principle without requiring a particular browser file API.
+
+## A.5 Browser Integration
+
+The earlier blueprint proposed direct browser mechanisms such as DOM observation and File System Access APIs.
+
+These remain possible implementation techniques only.
+
+The core architecture must not depend on any one of them.
+
+---
+
+# Appendix B — Earlier Ideas Explicitly Not Carried Forward
+
+The following ideas from earlier material are intentionally not V1 requirements:
+
+- guaranteed 80% token reduction
+- "absolute, 100% accurate" project state
+- automatic system-message injection
+- bypassing or reconstructing cloud memory
+- complex failover/recovery matrices
+- automatic purge/swapping
+- continuous synchronization of every message
+- multi-chat synchronization
+- IndexedDB as a required project-data store
+- SQLite as a required database
+- elaborate API/key architecture
+- Chrome/other-browser support in V1
+- autonomous conflict arbitration
+- autonomous file modification
+
+These are either unreliable, unnecessary, or outside the simple V1 objective.
+
+---
+
+# Appendix C — Practical V1 Working Example
+
+A typical session should look like this:
+
+```text
+1. User opens ChatGPT in Firefox.
+2. User opens/selects the project Master.
+3. User discusses the project normally.
+4. Earlier decisions may be corrected or replaced.
+5. User clicks "Update Master".
+6. Extension considers the new discussion since the last checkpoint.
+7. Extension compares it with the current Master.
+8. It proposes only meaningful changes.
+9. User reviews the changes.
+10. User accepts, modifies, or rejects them.
+11. Accepted changes update the Master.
+12. Superseded active information is removed/replaced.
+13. A meaningful historical change may be added to History.
+14. The previous valid Master remains recoverable.
+15. User can later start a new ChatGPT conversation using the current Master.
+```
+
+This is the core product.
+
+Everything else is secondary.

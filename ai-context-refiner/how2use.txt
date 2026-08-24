@@ -1,0 +1,9 @@
+How to Load This Right Now into Firefox For Development:
+    Open your Firefox web browser app.
+    In the URL address bar, type about:debugging and hit Enter.
+    Click on "This Firefox" on the left menu pane sidebar.
+    Click the "Load Temporary Add-on..." button option.
+    Navigate into your local folder path and choose the manifest.json file.
+    The tool will immediately appear inside your toolbars as a fully operational extension, 
+    primed and completely ready for future development steps without ambiguity! Let me know 
+    if you would like to test it or tweak any script parameters.
