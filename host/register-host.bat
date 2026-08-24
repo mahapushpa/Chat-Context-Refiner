@@ -7,3 +7,4 @@ if %ERRORLEVEL% equ 0 (
     echo Registration failed.
 )
 pause
+

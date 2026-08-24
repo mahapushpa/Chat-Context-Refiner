@@ -7,3 +7,4 @@ if %ERRORLEVEL% equ 0 (
     echo Host was not registered or failed to unregister.
 )
 pause
+

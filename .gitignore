@@ -1,4 +1,70 @@
-node_modules/
-.DS_Store
+# Operating System Files
+# Windows
 Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# Editor & IDE Cache
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# Node & Package Managers
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# Browser Extension & Build Artifacts
+web-ext-artifacts/
+.web-extension-id
+dist/
+build/
+
+# Temporary, Cache, and Log Files
 *.log
+*.tmp
+*.temp
+tmp/
+temp/
+.cache/
+/scratch/
+*.bak
+*.backup
+*.old
+
+# Python / Environment (if applicable)
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
