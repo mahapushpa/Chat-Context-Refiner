@@ -18,57 +18,109 @@
         </svg>
         <span class="app-name">Local AI Context Manager</span>
       </div>
-      <span class="badge">Milestone 1</span>
+      <span class="badge">Milestone 2</span>
     </header>
 
+    <!-- Master Selection & Controlled Access Card -->
     <section class="card">
       <div class="card-header">
-        <span class="card-title">Native Messaging Host</span>
+        <span class="card-title">Project Master (.md)</span>
         <div class="status-indicator">
-          <span id="status-dot" class="dot dot-idle"></span>
-          <span id="status-text" class="status-label">Not Tested</span>
+          <span id="master-status-dot" class="dot dot-idle"></span>
+          <span id="master-status-text" class="status-label">No Master Selected</span>
         </div>
       </div>
+
+      <div class="input-group">
+        <label for="master-path-input" class="input-label">Local File Path:</label>
+        <input 
+          type="text" 
+          id="master-path-input" 
+          class="text-input" 
+          placeholder="e.g. E:\path\to\project_master.md" 
+          spellcheck="false" 
+          autocomplete="off" 
+        />
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-read-master" class="primary-btn">
+          <span class="btn-text">Read Master</span>
+        </button>
+      </div>
+
+      <!-- Master File Metadata & Diagnostics -->
+      <div id="master-meta-box" class="host-info hidden">
+        <div class="info-row">
+          <span class="info-label">File:</span>
+          <span id="meta-filename" class="info-value">--</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Size:</span>
+          <span id="meta-filesize" class="info-value">--</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Last Modified:</span>
+          <span id="meta-filemtime" class="info-value">--</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Read Latency:</span>
+          <span id="meta-latency" class="info-value">-- ms</span>
+        </div>
+      </div>
+
+      <!-- Master Content Preview -->
+      <div id="master-content-box" class="log-block hidden">
+        <span class="log-label">Content Preview:</span>
+        <pre id="master-content-preview" class="code-block"></pre>
+      </div>
+
+      <!-- Error Message Display -->
+      <div id="master-error-box" class="error-block hidden">
+        <span id="master-error-text"></span>
+      </div>
+    </section>
+
+    <!-- Native Host Diagnostic Card (Ping/Pong) -->
+    <details class="card collapsible-card">
+      <summary class="card-header summary-header">
+        <span class="card-title">Native Host Diagnostic</span>
+        <div class="status-indicator">
+          <span id="ping-status-dot" class="dot dot-idle"></span>
+          <span id="ping-status-text" class="status-label">Idle</span>
+        </div>
+      </summary>
       
-      <div class="host-info">
-        <div class="info-row">
-          <span class="info-label">Host Identifier:</span>
-          <span class="info-value"><code>local_ai_context_manager</code></span>
+      <div class="collapsible-body">
+        <div class="host-info">
+          <div class="info-row">
+            <span class="info-label">Host Identifier:</span>
+            <span class="info-value"><code>local_ai_context_manager</code></span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Transport:</span>
+            <span class="info-value">Stdio (32-bit LE Framing)</span>
+          </div>
         </div>
-        <div class="info-row">
-          <span class="info-label">Transport:</span>
-          <span class="info-value">Stdio (32-bit LE Framing)</span>
-        </div>
-      </div>
 
-      <button id="btn-ping" class="primary-btn">
-        <span class="btn-text">Test Host Connection</span>
-      </button>
-    </section>
+        <button id="btn-ping" class="secondary-btn">
+          <span class="btn-text">Test Ping Connection</span>
+        </button>
 
-    <section id="results-card" class="card hidden">
-      <div class="card-header">
-        <span class="card-title">Diagnostic Results</span>
-        <span id="latency-badge" class="latency-badge">-- ms</span>
-      </div>
-      <div class="log-container">
-        <div class="log-block">
-          <span class="log-label">Request Payload:</span>
-          <pre id="req-log" class="code-block"></pre>
-        </div>
-        <div class="log-block">
-          <span class="log-label">Response Payload:</span>
-          <pre id="res-log" class="code-block"></pre>
+        <div id="ping-results-box" class="log-container hidden">
+          <div class="log-block">
+            <span class="log-label">Diagnostic Response:</span>
+            <pre id="ping-res-log" class="code-block"></pre>
+          </div>
         </div>
       </div>
-    </section>
+    </details>
 
     <footer class="footer">
-      <span>Target: Firefox Desktop MV3 • Local Host Only</span>
+      <span>Target: Firefox Desktop MV3 • Controlled Local Access</span>
     </footer>
   </div>
 
   <script src="popup.js"></script>
 </body>
 </html>
-
