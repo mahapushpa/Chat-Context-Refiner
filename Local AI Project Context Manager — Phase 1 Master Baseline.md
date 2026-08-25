@@ -3,7 +3,7 @@
 ### Product, Architecture and Development Planning Baseline
 
 > **Status:** Phase 1 Authoritative Baseline (Development-Locked)  
-> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, and 6.  
+> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, and 7.  
 > **Primary V1 form:** Firefox WebExtension (MV3) + Node.js Native Messaging Host for use with the current open ChatGPT conversation and local Markdown Project Master.
 
 ---
@@ -1089,11 +1089,19 @@ Firefox WebExtension (MV3)
 │     ├── Semantic Reconciler (reconciler.js: Compress-and-Replace, SHA-256 base hashing, stale validation, persistence)
 │     └── Deterministic Assembler (assembler.js: section-targeted Markdown patching, 1MB size safety)
 │
+├── Context Hydration Engine (hydration/hydration-engine.js) [M7]
+│     ├── Live disk read via native host (master.read)
+│     ├── Exact Master Markdown preservation (line-ending normalization only)
+│     ├── Prompt-safe transparent context framing (# Local Project Context)
+│     ├── Informational stats calculation (characters, words, estimated tokens)
+│     └── User-controlled clipboard delivery & read-only preview
+│
 ├── Popup Interface (popup/popup.html, popup.js, popup.css)
 │     ├── Multi-Tab Resolution Engine (lastFocusedWindow, in-place dropdown)
 │     ├── Master Path Selector & Persistence (browser.storage.local)
 │     ├── Master Creation & Lifecycle Controls (Create Standard Master, Apply Accepted Changes)
 │     ├── Master Reconciliation & Review View (Accept/Reject, Stale Warning, Backup Confirmation)
+│     ├── Context Hydration Controls (Copy Context for New Chat, Read-Only Preview, Open ChatGPT Shortcut)
 │     ├── Chronological Transcript & Extraction Stats Viewer
 │     └── Native Host Diagnostics (Ping / Latency / Stdio Verification)
 │
@@ -1106,13 +1114,6 @@ Firefox WebExtension (MV3)
       ├── master.create (standard 8-section technical baseline, FILE_ALREADY_EXISTS guard)
       ├── master.write (baseMasterHash validation, 1-generation .bak backup, .tmp staging, atomic replace)
       └── ping / diagnostic action
-```
-
-Future Milestone Component:
-
-```text
-└── Context Hydration Engine (Milestone 7)
-      └── prepare Master for new AI session
 ```
 
 ---
@@ -1190,7 +1191,7 @@ Only after these work should convenience features be expanded.
 - no required JSON project-data store
 - no required TOML configuration layer
 
-## Locked Implementation Decisions (Milestones 1–6)
+## Locked Implementation Decisions (Milestones 1–7)
 
 - **Extension Framework**: Firefox Desktop Manifest V3 (strict minimum Firefox 109.0, Gecko ID: `local-ai-project-context-manager@local.dev`).
 - **Frontend Stack**: Plain modern JavaScript (ES6+), HTML5, and CSS3 without build tools, TypeScript, or frontend frameworks.
@@ -1210,10 +1211,14 @@ Only after these work should convenience features be expanded.
 - **Deterministic Master Assembler (Milestone 6)**: `applyProposalsToMaster` parses heading blocks, applies accepted changes to targeted sections, and validates assembled content $\le$ 1MB.
 - **Safe Master Write & Atomic Replacement (Milestone 6)**: `master.write` verifies live disk `baseMasterHash`, copies previous state to `<path>.bak` (1-generation backup), writes new content to `<path>.<timestamp>.tmp`, and performs atomic replacement via `fs.renameSync`.
 - **No Autonomous File Writing**: Physical filesystem creation and modification occur strictly upon explicit user interaction (`Create Standard Master` / `Apply Accepted Changes to Master`).
+- **Authoritative Live Read for Hydration (Milestone 7)**: Context Hydration executes a live `master.read` to ensure on-disk authoritative state is used rather than in-memory cache.
+- **Exact Master Content Preservation (Milestone 7)**: Master content is preserved verbatim in the hydration payload, normalizing only CRLF line endings (`\r\n` $\to$ `\n`).
+- **Prompt-Safe Context Framing (Milestone 7)**: Framed with a clean, transparent Markdown header (`# Local Project Context: <Title>`) without artificial conversational prompt instructions or false system-injection claims.
+- **Read-Only Context Preview & User-Controlled Clipboard Delivery (Milestone 7)**: Delivers packaged context directly to the clipboard (`navigator.clipboard.writeText`) alongside a strictly read-only preview container. Convenience button opens `https://chatgpt.com/` without autonomous DOM injection, simulated typing, or automated message submission.
+- **Informational Metric Calculation (Milestone 7)**: Computes and displays character count, word count, and estimated tokens for user inspection without imposing artificial limits or blocking hydration.
 
 ## Deferred / Next Milestone Decisions
 
-- exact new-chat context hydration mechanism (Milestone 7)
 - checkpoint persistence and incremental turn slicing (deferred beyond Phase 1 MVP)
 - multi-generation backup rotation (`.bak.1`, `.bak.2`)
 - whether stable block IDs are needed (evaluated during reconciliation)
