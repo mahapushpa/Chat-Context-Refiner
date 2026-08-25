@@ -876,7 +876,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Step 5: Show Success & Backup Confirmation Box
         reconcileSuccessBox.classList.remove('hidden');
         reconcileSuccessDesc.textContent = `Applied ${assembleRes.proposalCount} change(s) via atomic replacement.`;
-        reconcileBackupMeta.textContent = `1-Generation Backup: ${response.target.backupPath} (${response.target.backupSizeBytes} bytes)`;
+        if (Array.isArray(response.target.backupGenerations) && response.target.backupGenerations.length > 0) {
+          const genCount = response.target.backupGenerations.length;
+          reconcileBackupMeta.textContent = `Backup Rotated: ${genCount} generation(s) maintained (${response.target.backupGenerations.map(g => `.bak.${g.generation}`).join(', ')})`;
+        } else {
+          reconcileBackupMeta.textContent = `Backup: ${response.target.backupPath} (${response.target.backupSizeBytes} bytes)`;
+        }
 
         setReconcileStatus('success', 'Master Updated');
 

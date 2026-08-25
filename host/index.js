@@ -350,7 +350,72 @@ async function handleMasterCreate(msg) {
   }
 }
 
-// Controlled handler for safe atomic master write with 1-generation backup
+const MAX_BACKUP_GENERATIONS = 3;
+
+/**
+ * Executes a safe, descending multi-generation backup rotation.
+ * Maintains exactly .bak.1, .bak.2, .bak.3.
+ * Legacy unnumbered .bak is migration input only and is removed after migrating.
+ * 
+ * Uses copyFile so that a rotation failure cannot destroy existing backups.
+ * 
+ * @param {string} resolvedPath - Absolute path to the live Master file
+ * @param {number} maxGenerations - Maximum generations to retain (default 3)
+ * @returns {Promise<Array<{generation: number, path: string, sizeBytes: number, lastModified: string}>>}
+ */
+async function rotateBackupGenerations(resolvedPath, maxGenerations = MAX_BACKUP_GENERATIONS) {
+  const legacyBakPath = `${resolvedPath}.bak`;
+  const bak1Path = `${resolvedPath}.bak.1`;
+  const bak2Path = `${resolvedPath}.bak.2`;
+
+  // Step 1: Migrate legacy unnumbered .bak if it exists
+  if (fs.existsSync(legacyBakPath)) {
+    try {
+      if (!fs.existsSync(bak1Path)) {
+        await fs.promises.copyFile(legacyBakPath, bak1Path);
+      } else if (!fs.existsSync(bak2Path)) {
+        await fs.promises.copyFile(legacyBakPath, bak2Path);
+      }
+      // Remove legacy .bak so only .bak.1, .bak.2, .bak.3 are maintained
+      await fs.promises.unlink(legacyBakPath);
+    } catch (e) {
+      console.error('Legacy .bak migration note:', e.message);
+    }
+  }
+
+  // Step 2: Descending shift: rotate from oldest to newest (e.g. 2 -> 3, 1 -> 2)
+  for (let i = maxGenerations; i >= 2; i--) {
+    const srcPath = `${resolvedPath}.bak.${i - 1}`;
+    const destPath = `${resolvedPath}.bak.${i}`;
+    if (fs.existsSync(srcPath)) {
+      await fs.promises.copyFile(srcPath, destPath);
+    }
+  }
+
+  // Step 3: Copy current live Master to .bak.1
+  await fs.promises.copyFile(resolvedPath, bak1Path);
+
+  // Step 4: Collect metadata for all existing active generations
+  const generations = [];
+  for (let i = 1; i <= maxGenerations; i++) {
+    const genPath = `${resolvedPath}.bak.${i}`;
+    if (fs.existsSync(genPath)) {
+      try {
+        const stats = await fs.promises.stat(genPath);
+        generations.push({
+          generation: i,
+          path: genPath,
+          sizeBytes: stats.size,
+          lastModified: stats.mtime.toISOString()
+        });
+      } catch (e) {}
+    }
+  }
+
+  return generations;
+}
+
+// Controlled handler for safe atomic master write with multi-generation backup
 async function handleMasterWrite(msg) {
   const targetPath = msg.path;
   const newContent = msg.content;
@@ -456,13 +521,17 @@ async function handleMasterWrite(msg) {
     }
   }
 
-  // Controlled Atomic Write Sequence
-  const backupPath = `${resolvedPath}.bak`;
+  // Controlled Atomic Write Sequence with Multi-Generation Rotation (Milestone 10)
   const tempPath = `${resolvedPath}.${Date.now()}.tmp`;
 
   try {
-    // Step 1: Create 1-generation backup of current valid Master
-    await fs.promises.copyFile(resolvedPath, backupPath);
+    // Step 1: Rotate multi-generation backups (.bak.1, .bak.2, .bak.3)
+    const backupGenerations = await rotateBackupGenerations(resolvedPath, MAX_BACKUP_GENERATIONS);
+    const primaryBackup = backupGenerations.find(g => g.generation === 1) || {
+      path: `${resolvedPath}.bak.1`,
+      sizeBytes: 0,
+      lastModified: new Date().toISOString()
+    };
 
     // Step 2: Write new content to temporary file
     await fs.promises.writeFile(tempPath, newContent, 'utf8');
@@ -472,7 +541,6 @@ async function handleMasterWrite(msg) {
 
     // Step 4: Verify resulting target after replacement
     const newStats = await fs.promises.stat(resolvedPath);
-    const backupStats = await fs.promises.stat(backupPath);
     const newHash = computeNormalizedHash(newContent);
 
     sendMessage({
@@ -486,9 +554,10 @@ async function handleMasterWrite(msg) {
         sizeBytes: newStats.size,
         lastModified: newStats.mtime.toISOString(),
         hash: newHash,
-        backupPath: backupPath,
-        backupSizeBytes: backupStats.size,
-        backupLastModified: backupStats.mtime.toISOString()
+        backupPath: primaryBackup.path,
+        backupSizeBytes: primaryBackup.sizeBytes,
+        backupLastModified: primaryBackup.lastModified,
+        backupGenerations: backupGenerations
       }
     });
   } catch (err) {

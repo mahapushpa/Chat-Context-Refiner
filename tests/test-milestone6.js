@@ -73,11 +73,18 @@ async function runMilestone6Tests() {
   // Test paths
   const testCreatePath = path.join(FIXTURES_DIR, 'm6_created_master.md');
   const testWritePath = path.join(FIXTURES_DIR, 'm6_write_target.md');
-  const testWriteBakPath = path.join(FIXTURES_DIR, 'm6_write_target.md.bak');
+  const testWriteBakPath = path.join(FIXTURES_DIR, 'm6_write_target.md.bak.1');
   const testNonExistent = path.join(FIXTURES_DIR, 'm6_does_not_exist.md');
 
   // Clean up any leftovers before test
-  [testCreatePath, testWritePath, testWriteBakPath].forEach(p => {
+  [
+    testCreatePath,
+    testWritePath,
+    testWriteBakPath,
+    path.join(FIXTURES_DIR, 'm6_write_target.md.bak'),
+    path.join(FIXTURES_DIR, 'm6_write_target.md.bak.2'),
+    path.join(FIXTURES_DIR, 'm6_write_target.md.bak.3')
+  ].forEach(p => {
     if (fs.existsSync(p)) fs.unlinkSync(p);
   });
 
@@ -178,7 +185,7 @@ async function runMilestone6Tests() {
     assert.strictEqual(writeRes.status, 'ok');
     assert.strictEqual(writeRes.action, 'master.write');
     assert.ok(fs.existsSync(testWritePath));
-    assert.ok(fs.existsSync(testWriteBakPath), '1-generation .bak backup file MUST exist');
+    assert.ok(fs.existsSync(testWriteBakPath), '1-generation .bak.1 backup file MUST exist');
 
     const diskCurrent = fs.readFileSync(testWritePath, 'utf8');
     const diskBackup = fs.readFileSync(testWriteBakPath, 'utf8');
@@ -270,7 +277,14 @@ async function runMilestone6Tests() {
   } finally {
     session.close();
     // Clean up test files
-    [testCreatePath, testWritePath, testWriteBakPath].forEach(p => {
+    [
+      testCreatePath,
+      testWritePath,
+      testWriteBakPath,
+      path.join(FIXTURES_DIR, 'm6_write_target.md.bak'),
+      path.join(FIXTURES_DIR, 'm6_write_target.md.bak.2'),
+      path.join(FIXTURES_DIR, 'm6_write_target.md.bak.3')
+    ].forEach(p => {
       if (fs.existsSync(p)) fs.unlinkSync(p);
     });
   }
