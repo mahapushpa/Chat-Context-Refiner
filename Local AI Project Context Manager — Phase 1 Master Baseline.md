@@ -3,7 +3,7 @@
 ### Product, Architecture and Development Planning Baseline
 
 > **Status:** Phase 1 Authoritative Baseline (Development-Locked)  
-> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, 7, 8, and 9.  
+> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, 7, 8, 9, and 10.  
 > **Primary V1 form:** Firefox WebExtension (MV3) + Node.js Native Messaging Host for use with the current open ChatGPT conversation and local Markdown Project Master.
 
 ---
@@ -1109,11 +1109,11 @@ Firefox WebExtension (MV3)
 ├── Native Dialog Helper Window (pages/master-picker.html, master-picker.js) [M6]
 │     └── Persistent helper window for native Windows Open/Save file dialogs
 │
-└── Native Messaging Host (host/index.js & host.bat) [M1, M2, M6]
+└── Native Messaging Host (host/index.js & host.bat) [M1, M2, M6, M10]
       ├── Stdio transport with 32-bit LE binary length framing
       ├── master.read (1MB file size cap, .md extension check, normalized SHA-256 hash)
       ├── master.create (standard 8-section technical baseline, FILE_ALREADY_EXISTS guard)
-      ├── master.write (baseMasterHash validation, 1-generation .bak backup, .tmp staging, atomic replace)
+      ├── master.write (baseMasterHash validation, 3-generation .bak.1/.bak.2/.bak.3 backup rotation, .tmp staging, atomic replace) [M6, M10]
       └── ping / diagnostic action
 ```
 
@@ -1192,7 +1192,7 @@ Only after these work should convenience features be expanded.
 - no required JSON project-data store
 - no required TOML configuration layer
 
-## Locked Implementation Decisions (Milestones 1–9)
+## Locked Implementation Decisions (Milestones 1–10)
 
 - **Extension Framework**: Firefox Desktop Manifest V3 (strict minimum Firefox 109.0, Gecko ID: `local-ai-project-context-manager@local.dev`).
 - **Frontend Stack**: Plain modern JavaScript (ES6+), HTML5, and CSS3 without build tools, TypeScript, or frontend frameworks.
@@ -1210,7 +1210,7 @@ Only after these work should convenience features be expanded.
 - **Proposal Persistence & Stale Protection (Milestone 5)**: Proposals stored in `browser.storage.local` with normalized SHA-256 `baseMasterHash`. Live verification flags stale proposals (`isStale: true`) and blocks acceptance if the Master file has diverged.
 - **Controlled Master Creation (Milestone 6)**: `master.create` initializes standard 8-section technical baseline (`STANDARD_TECHNICAL_TEMPLATE`). Rejects existing target files with `FILE_ALREADY_EXISTS` to prevent accidental overwrites.
 - **Deterministic Master Assembler (Milestone 6)**: `applyProposalsToMaster` parses heading blocks, applies accepted changes to targeted sections, and validates assembled content $\le$ 1MB.
-- **Safe Master Write & Atomic Replacement (Milestone 6)**: `master.write` verifies live disk `baseMasterHash`, copies previous state to `<path>.bak` (1-generation backup), writes new content to `<path>.<timestamp>.tmp`, and performs atomic replacement via `fs.renameSync`.
+- **Safe Master Write & Atomic Replacement (Milestone 6, Milestone 10)**: `master.write` verifies live disk `baseMasterHash`, rotates a bounded 3-generation backup (`<path>.bak.1`, `<path>.bak.2`, `<path>.bak.3`), stages new content to `<path>.<timestamp>.tmp`, and performs atomic replacement via `fs.renameSync` / `fs.promises.rename`.
 - **No Autonomous File Writing**: Physical filesystem creation and modification occur strictly upon explicit user interaction (`Create Standard Master` / `Apply Accepted Changes to Master`).
 - **Authoritative Live Read for Hydration (Milestone 7)**: Context Hydration executes a live `master.read` to ensure on-disk authoritative state is used rather than in-memory cache.
 - **Exact Master Content Preservation (Milestone 7)**: Master content is preserved verbatim in the hydration payload, normalizing only CRLF line endings (`\r\n` $\to$ `\n`).
@@ -1224,12 +1224,12 @@ Only after these work should convenience features be expanded.
 - **Zero-New-Turns Fast-Path (Milestone 8)**: When an unchanged conversation is evaluated against an up-to-date checkpoint, the engine detects 0 new turns and reports up to date immediately without invoking AI provider APIs.
 - **Manual Full Scan Fallback (Milestone 8)**: Provides an explicit `Full Scan` action allowing the user to bypass the checkpoint on demand.
 - **Pure Markdown Heading-Path Targeting (Milestone 9)**: Preserves pure Markdown without synthetic HTML comments or proprietary block IDs. Section targets are resolved via normalized heading names (`normalizeHeadingName`) with substring fallback and EOF append for non-existent sections.
-- **Update Protection Invariants (Milestone 9)**: Protected by `baseMasterHash` validation, previous-version backup (`.bak`), and atomic replacement.
+- **Update Protection Invariants (Milestone 9)**: Protected by `baseMasterHash` validation, previous-version backup (`.bak.1`), and atomic replacement.
 - **Deterministic Duplicate Heading Limitation (Milestone 9)**: Duplicate matching headings target the first occurrence. This is deterministic, but ambiguous custom Masters may require future review if such use becomes significant.
+- **Bounded Multi-Generation Backup Rotation (Milestone 10)**: Maintains exactly `.bak.1`, `.bak.2`, and `.bak.3` via descending copy rotation before atomic replacement. Legacy unnumbered `.bak` is treated as migration input only and is not maintained. Pre-write validation failures (stale hash, size cap) abort before rotating backups.
 
 ## Deferred / Next Milestone Decisions
 
-- multi-generation backup rotation (`.bak.1`, `.bak.2`)
 - exact handling of future ChatGPT UI layout changes
 
 ---
