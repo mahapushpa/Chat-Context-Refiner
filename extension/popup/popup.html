@@ -18,10 +18,10 @@
         </svg>
         <span class="app-name">Local AI Context Manager</span>
       </div>
-      <span class="badge">Milestone 4</span>
+      <span class="badge">Milestone 6</span>
     </header>
 
-    <!-- Milestone 4: Master Reconciliation Card -->
+    <!-- Milestone 6: Master Reconciliation, Review & Safe Write Card -->
     <section class="card highlight-card">
       <div class="card-header">
         <span class="card-title">Master Reconciliation</span>
@@ -37,6 +37,25 @@
         </button>
       </div>
 
+      <!-- Success / Written Confirmation Box -->
+      <div id="reconcile-success-box" class="info-block success-block hidden">
+        <div class="info-banner">
+          <span class="info-banner-icon">✓</span>
+          <span class="info-banner-title">Master Updated Safely</span>
+        </div>
+        <p id="reconcile-success-desc" class="info-banner-desc">Master updated via atomic replacement. 1-generation backup created.</p>
+        <span id="reconcile-backup-meta" class="meta-backup-label"></span>
+      </div>
+
+      <!-- Stale Proposal Warning Alert -->
+      <div id="reconcile-stale-banner" class="stale-banner hidden">
+        <div class="stale-banner-header">
+          <span class="stale-banner-icon">⚠️</span>
+          <span class="stale-banner-title">Master Modified Externally (Stale)</span>
+        </div>
+        <p class="stale-banner-desc">The local Master file on disk has changed since this proposal was generated. Acceptance is blocked. Please run "Reconcile Master" again.</p>
+      </div>
+
       <!-- No Change Status Box -->
       <div id="reconcile-no-change-box" class="info-block hidden">
         <div class="info-banner">
@@ -50,8 +69,16 @@
       <div id="reconcile-proposals-box" class="proposals-container hidden">
         <div class="proposals-header">
           <span id="reconcile-summary-text" class="summary-label">Proposed Changes:</span>
+          <span id="reconcile-base-hash" class="info-hash-label"></span>
         </div>
         <div id="reconcile-proposals-list" class="proposals-list"></div>
+
+        <!-- Apply Accepted Changes Action Button -->
+        <div class="apply-actions-row">
+          <button id="btn-apply-proposals" class="primary-btn btn-apply" disabled>
+            <span class="btn-text">Apply Accepted Changes to Master</span>
+          </button>
+        </div>
       </div>
 
       <!-- Error Display -->
@@ -60,9 +87,93 @@
       </div>
 
       <div class="card-footnote">
-        Master remains strictly read-only in M4. Review decisions are kept in memory.
+        Master lifecycle complete in M6: Safe Create, Reconcile, Review, and Atomic Write with 1-generation backup.
       </div>
     </section>
+
+    <!-- Milestone 6 & 2: Project Master Selection & Creation Card -->
+    <details class="card collapsible-card" open>
+      <summary class="card-header summary-header">
+        <span class="card-title">Project Master (.md)</span>
+        <div class="status-indicator">
+          <span id="master-status-dot" class="dot dot-idle"></span>
+          <span id="master-status-text" class="status-label">No Master Selected</span>
+        </div>
+      </summary>
+
+      <div class="collapsible-body">
+        <div class="input-group">
+          <label for="master-path-input" class="input-label">Master File Path (.md):</label>
+          <input 
+            type="text" 
+            id="master-path-input" 
+            class="text-input" 
+            placeholder="Select with Browse or enter E:\path\to\master.md" 
+            spellcheck="false" 
+            autocomplete="off" 
+          />
+        </div>
+
+        <div class="btn-row master-btn-row">
+          <button id="btn-browse-master" class="secondary-btn" title="Select an existing Markdown Master file with native file browser">
+            <span class="btn-text">📁 Browse...</span>
+          </button>
+          <button id="btn-new-master" class="secondary-btn" title="Choose a location and create a new Master file">
+            <span class="btn-text">➕ New Master...</span>
+          </button>
+          <button id="btn-read-master" class="secondary-btn" title="Read and load the current path">
+            <span class="btn-text">🔄 Read</span>
+          </button>
+        </div>
+
+        <!-- Non-existent Master Prompt Box (FILE_NOT_FOUND -> Create Master Here) -->
+        <div id="master-not-found-box" class="warning-block hidden">
+          <div class="warning-header">
+            <span class="warning-icon">⚠️</span>
+            <span class="warning-title">Master File Not Found</span>
+          </div>
+          <p class="warning-desc">The selected Master file does not exist at this location.<br>You can create a new Project Master here using the standard Phase 1 template.</p>
+          <button id="btn-create-master" class="primary-btn btn-create-master">
+            <span class="btn-text">Create Master Here</span>
+          </button>
+        </div>
+
+        <!-- Master File Metadata -->
+        <div id="master-meta-box" class="host-info hidden">
+          <div class="info-row">
+            <span class="info-label">File:</span>
+            <span id="meta-filename" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Size:</span>
+            <span id="meta-filesize" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Last Modified:</span>
+            <span id="meta-filemtime" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">SHA-256 Hash:</span>
+            <span id="meta-filehash" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Read Latency:</span>
+            <span id="meta-latency" class="info-value">-- ms</span>
+          </div>
+        </div>
+
+        <!-- Master Content Preview -->
+        <div id="master-content-box" class="log-block hidden">
+          <span class="log-label">Content Preview:</span>
+          <pre id="master-content-preview" class="code-block"></pre>
+        </div>
+
+        <!-- Master Error Display -->
+        <div id="master-error-box" class="error-block hidden">
+          <span id="master-error-text"></span>
+        </div>
+      </div>
+    </details>
 
     <!-- Milestone 3: Current Conversation Acquisition Card -->
     <details class="card collapsible-card" open>
@@ -130,68 +241,6 @@
       </div>
     </details>
 
-    <!-- Milestone 2: Project Master Selection Card -->
-    <details class="card collapsible-card" open>
-      <summary class="card-header summary-header">
-        <span class="card-title">Project Master (.md)</span>
-        <div class="status-indicator">
-          <span id="master-status-dot" class="dot dot-idle"></span>
-          <span id="master-status-text" class="status-label">No Master Selected</span>
-        </div>
-      </summary>
-
-      <div class="collapsible-body">
-        <div class="input-group">
-          <label for="master-path-input" class="input-label">Local File Path:</label>
-          <input 
-            type="text" 
-            id="master-path-input" 
-            class="text-input" 
-            placeholder="e.g. E:\path\to\project_master.md" 
-            spellcheck="false" 
-            autocomplete="off" 
-          />
-        </div>
-
-        <div class="btn-row">
-          <button id="btn-read-master" class="secondary-btn">
-            <span class="btn-text">Read Master</span>
-          </button>
-        </div>
-
-        <!-- Master File Metadata -->
-        <div id="master-meta-box" class="host-info hidden">
-          <div class="info-row">
-            <span class="info-label">File:</span>
-            <span id="meta-filename" class="info-value">--</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Size:</span>
-            <span id="meta-filesize" class="info-value">--</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Last Modified:</span>
-            <span id="meta-filemtime" class="info-value">--</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Read Latency:</span>
-            <span id="meta-latency" class="info-value">-- ms</span>
-          </div>
-        </div>
-
-        <!-- Master Content Preview -->
-        <div id="master-content-box" class="log-block hidden">
-          <span class="log-label">Content Preview:</span>
-          <pre id="master-content-preview" class="code-block"></pre>
-        </div>
-
-        <!-- Master Error Display -->
-        <div id="master-error-box" class="error-block hidden">
-          <span id="master-error-text"></span>
-        </div>
-      </div>
-    </details>
-
     <!-- Milestone 1: Native Host Diagnostic (Ping/Pong) -->
     <details class="card collapsible-card">
       <summary class="card-header summary-header">
@@ -234,6 +283,7 @@
 
   <script src="../reconciliation/preparation.js"></script>
   <script src="../reconciliation/provider-boundary.js"></script>
+  <script src="../reconciliation/assembler.js"></script>
   <script src="../reconciliation/reconciler.js"></script>
   <script src="popup.js"></script>
 </body>

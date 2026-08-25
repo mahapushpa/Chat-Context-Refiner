@@ -152,6 +152,11 @@ body {
   box-shadow: 0 0 6px var(--accent-red);
 }
 
+.dot-stale {
+  background-color: var(--accent-yellow);
+  box-shadow: 0 0 6px var(--accent-yellow);
+}
+
 @keyframes pulse {
   from { opacity: 0.4; }
   to { opacity: 1; }
@@ -205,6 +210,12 @@ body {
   gap: 8px;
 }
 
+.master-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.8fr;
+  gap: 6px;
+}
+
 .primary-btn {
   background-color: #0284c7;
   color: #ffffff;
@@ -222,17 +233,19 @@ body {
   transition: background-color 0.15s ease;
 }
 
-.primary-btn:hover {
+.primary-btn:hover:not(:disabled) {
   background-color: #0369a1;
 }
 
-.primary-btn:active {
+.primary-btn:active:not(:disabled) {
   background-color: #075985;
 }
 
 .primary-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.45;
   cursor: not-allowed;
+  background-color: #334155;
+  color: #94a3b8;
 }
 
 .secondary-btn {
@@ -240,7 +253,7 @@ body {
   color: var(--text-primary);
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  padding: 7px 12px;
+  padding: 7px 10px;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -250,13 +263,72 @@ body {
   transition: background-color 0.15s ease;
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
   background-color: #475569;
 }
 
 .secondary-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Master Not Found Warning Box */
+.warning-block {
+  background-color: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.warning-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.warning-icon {
+  font-size: 14px;
+}
+
+.warning-title {
+  color: var(--accent-yellow);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.warning-desc {
+  font-size: 11px;
+  color: #fef08a;
+  line-height: 1.35;
+}
+
+.btn-create-master {
+  background-color: #059669;
+  font-size: 11px;
+  padding: 8px 12px;
+}
+
+.btn-create-master:hover:not(:disabled) {
+  background-color: #047857;
+}
+
+/* Apply Proposals Action Row */
+.apply-actions-row {
+  display: flex;
+  margin-top: 4px;
+}
+
+.btn-apply {
+  background-color: #059669;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+
+.btn-apply:hover:not(:disabled) {
+  background-color: #047857;
 }
 
 /* Stats Row */
@@ -433,7 +505,45 @@ body {
   word-break: break-word;
 }
 
-/* Milestone 4: Master Reconciliation Styles */
+/* Stale Banner & Hash Display */
+.stale-banner {
+  background-color: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stale-banner-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stale-banner-icon {
+  font-size: 13px;
+}
+
+.stale-banner-title {
+  color: var(--accent-yellow);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.stale-banner-desc {
+  font-size: 11px;
+  color: #fef08a;
+  line-height: 1.35;
+}
+
+.info-hash-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
 .info-block {
   background-color: rgba(16, 185, 129, 0.08);
   border: 1px solid rgba(16, 185, 129, 0.25);
@@ -442,6 +552,18 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.success-block {
+  background-color: rgba(16, 185, 129, 0.15);
+  border: 1px solid var(--accent-green);
+}
+
+.meta-backup-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-green);
+  margin-top: 2px;
 }
 
 .info-banner {
@@ -478,6 +600,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.proposals-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .summary-label {
@@ -517,6 +645,11 @@ body {
   opacity: 0.75;
 }
 
+.proposal-card.state-stale {
+  border-left: 3px solid var(--accent-yellow);
+  background-color: rgba(245, 158, 11, 0.04);
+}
+
 .proposal-card-header {
   display: flex;
   justify-content: space-between;
@@ -554,6 +687,13 @@ body {
   background-color: rgba(239, 68, 68, 0.2);
   color: var(--accent-red);
   border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.badge-stale {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: var(--accent-yellow);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  margin-left: 6px;
 }
 
 .diff-box {
@@ -632,6 +772,7 @@ body {
   display: flex;
   gap: 6px;
   justify-content: flex-end;
+  align-items: center;
   margin-top: 2px;
 }
 
@@ -651,13 +792,20 @@ body {
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
-.btn-accept:hover {
+.btn-accept:hover:not(:disabled) {
   background-color: rgba(16, 185, 129, 0.3);
 }
 
 .btn-accept.active {
   background-color: var(--accent-green);
   color: #0f172a;
+}
+
+.btn-accept:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  border-color: var(--border-color);
+  color: var(--text-muted);
 }
 
 .btn-reject {

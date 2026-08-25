@@ -1,6 +1,6 @@
 /**
  * Local AI Project Context Manager - Popup Controller
- * Milestone 4: Hybrid Reconciliation & In-Memory Proposal Review
+ * Milestone 6: Safe Master Creation, Read, Atomic Write, & Native Dialogs
  */
 
 'use strict';
@@ -8,15 +8,21 @@
 const HOST_NAME = 'local_ai_context_manager';
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Milestone 4: Master Reconciliation Elements
+  // Milestone 6 & 5 & 4: Master Reconciliation, Review & Write Elements
   const btnReconcile = document.getElementById('btn-reconcile');
   const reconcileStatusDot = document.getElementById('reconcile-status-dot');
   const reconcileStatusText = document.getElementById('reconcile-status-text');
+  const reconcileSuccessBox = document.getElementById('reconcile-success-box');
+  const reconcileSuccessDesc = document.getElementById('reconcile-success-desc');
+  const reconcileBackupMeta = document.getElementById('reconcile-backup-meta');
+  const reconcileStaleBanner = document.getElementById('reconcile-stale-banner');
   const reconcileNoChangeBox = document.getElementById('reconcile-no-change-box');
   const reconcileNoChangeDesc = document.getElementById('reconcile-no-change-desc');
   const reconcileProposalsBox = document.getElementById('reconcile-proposals-box');
   const reconcileSummaryText = document.getElementById('reconcile-summary-text');
+  const reconcileBaseHash = document.getElementById('reconcile-base-hash');
   const reconcileProposalsList = document.getElementById('reconcile-proposals-list');
+  const btnApplyProposals = document.getElementById('btn-apply-proposals');
   const reconcileErrorBox = document.getElementById('reconcile-error-box');
   const reconcileErrorText = document.getElementById('reconcile-error-text');
 
@@ -38,15 +44,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   const chatErrorBox = document.getElementById('chat-error-box');
   const chatErrorText = document.getElementById('chat-error-text');
 
-  // Milestone 2: Master Selection Elements
+  // Milestone 6 & 2: Master Selection, Dialogs & Creation Elements
   const masterPathInput = document.getElementById('master-path-input');
+  const btnBrowseMaster = document.getElementById('btn-browse-master');
+  const btnNewMaster = document.getElementById('btn-new-master');
   const btnReadMaster = document.getElementById('btn-read-master');
+  const btnCreateMaster = document.getElementById('btn-create-master');
+  const masterNotFoundBox = document.getElementById('master-not-found-box');
   const masterStatusDot = document.getElementById('master-status-dot');
   const masterStatusText = document.getElementById('master-status-text');
   const masterMetaBox = document.getElementById('master-meta-box');
   const metaFilename = document.getElementById('meta-filename');
   const metaFilesize = document.getElementById('meta-filesize');
   const metaFilemtime = document.getElementById('meta-filemtime');
+  const metaFilehash = document.getElementById('meta-filehash');
   const metaLatency = document.getElementById('meta-latency');
   const masterContentBox = document.getElementById('master-content-box');
   const masterContentPreview = document.getElementById('master-content-preview');
@@ -65,7 +76,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let cachedConversationMessages = null;
   let reconciliationEngine = null;
 
-  // Initialize Hybrid Reconciliation Engine with default provider
+  // Initialize Hybrid Reconciliation Engine
   if (window.LocalAIReconciler && window.LocalAIProviderBoundary) {
     const defaultProvider = new window.LocalAIProviderBoundary.MockAIProvider();
     reconciliationEngine = new window.LocalAIReconciler.ReconciliationEngine(defaultProvider);
@@ -78,6 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     else if (state === 'loading') reconcileStatusDot.classList.add('dot-loading');
     else if (state === 'success') reconcileStatusDot.classList.add('dot-success');
     else if (state === 'error') reconcileStatusDot.classList.add('dot-error');
+    else if (state === 'stale') reconcileStatusDot.classList.add('dot-stale');
     reconcileStatusText.textContent = label;
   }
 
@@ -108,160 +120,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     pingStatusText.textContent = label;
   }
 
-  // Restore saved Master path from storage
-  try {
-    const stored = await browser.storage.local.get(['selectedMasterPath']);
-    if (stored && stored.selectedMasterPath) {
-      masterPathInput.value = stored.selectedMasterPath;
-      setMasterStatus('idle', 'Path Saved');
-    }
-  } catch (err) {
-    console.warn('Could not restore saved path from storage:', err);
-  }
-
-  masterPathInput.addEventListener('input', () => {
-    const currentPath = masterPathInput.value.trim();
-    cachedMasterContent = null;
-    browser.storage.local.set({ selectedMasterPath: currentPath }).catch(() => {});
-    if (currentPath === '') {
-      setMasterStatus('idle', 'No Master Selected');
-    } else {
-      setMasterStatus('idle', 'Path Ready');
-    }
-  });
-
-  let userSelectedTabId = null;
-
-  async function queryCurrentTabs() {
-    let tabs = await browser.tabs.query({ lastFocusedWindow: true });
-    if (!tabs || tabs.length === 0) {
-      tabs = await browser.tabs.query({ currentWindow: true });
-    }
-    return tabs || [];
-  }
-
-  /**
-   * Safe Multi-ChatGPT-Tab Target Resolution Rule:
-   * 1. 1 ChatGPT tab + active non-ChatGPT -> use the single ChatGPT tab directly
-   * 2. 2+ ChatGPT tabs + active ChatGPT -> use active ChatGPT tab directly
-   * 3. 2+ ChatGPT tabs + active non-ChatGPT -> show selection UI and require user choice
-   * 4. 0 ChatGPT tabs -> NO_CHATGPT_TAB
-   */
-  async function resolveTargetTab() {
-    const allTabs = await queryCurrentTabs();
-    const activeTab = allTabs.find(t => t.active) || null;
-
-    const chatgptTabs = allTabs.filter(t => 
-      t.url && (t.url.startsWith('https://chatgpt.com') || t.url.startsWith('https://chat.openai.com'))
-    );
-
-    if (chatgptTabs.length === 0) {
-      userSelectedTabId = null;
-      const activeUrl = activeTab?.url || 'unknown';
-      chatTargetTitle.textContent = activeTab?.title || 'Non-ChatGPT Tab';
-      chatTargetUrl.textContent = activeUrl;
-      chatTargetInfoBox.classList.remove('hidden');
-      chatTabSelectGroup.classList.add('hidden');
-
-      return {
-        targetTab: null,
-        error: `[NO_CHATGPT_TAB] No open ChatGPT tab found in current window.\n\nActive Tab URL: ${activeUrl}\nPlease open a conversation on chatgpt.com or chat.openai.com.`
-      };
-    }
-
-    const isActiveChatGPT = activeTab && (
-      activeTab.url.startsWith('https://chatgpt.com') || 
-      activeTab.url.startsWith('https://chat.openai.com')
-    );
-
-    if (isActiveChatGPT) {
-      userSelectedTabId = activeTab.id;
-      chatTabSelectGroup.classList.add('hidden');
-      chatTargetTitle.textContent = activeTab.title || 'ChatGPT';
-      chatTargetUrl.textContent = activeTab.url;
-      chatTargetInfoBox.classList.remove('hidden');
-      return { targetTab: activeTab };
-    }
-
-    if (chatgptTabs.length === 1) {
-      const target = chatgptTabs[0];
-      userSelectedTabId = target.id;
-      chatTabSelectGroup.classList.add('hidden');
-      chatTargetTitle.textContent = target.title || 'ChatGPT';
-      chatTargetUrl.textContent = target.url;
-      chatTargetInfoBox.classList.remove('hidden');
-      return { targetTab: target };
-    }
-
-    chatTabSelectGroup.classList.remove('hidden');
-
-    const existingOptions = Array.from(chatTabSelect.options).map(o => parseInt(o.value, 10));
-    const currentTabIds = chatgptTabs.map(t => t.id);
-    const optionsMatch = existingOptions.length === currentTabIds.length && 
-                         existingOptions.every((id, idx) => id === currentTabIds[idx]);
-
-    if (!optionsMatch) {
-      chatTabSelect.innerHTML = '';
-      for (const tab of chatgptTabs) {
-        const opt = document.createElement('option');
-        opt.value = tab.id;
-        let pathSnippet = '';
-        try {
-          pathSnippet = new URL(tab.url).pathname;
-        } catch (e) {
-          pathSnippet = tab.url;
-        }
-        opt.textContent = `${tab.title || 'ChatGPT'} (${pathSnippet})`;
-        if (userSelectedTabId === tab.id) {
-          opt.selected = true;
-        }
-        chatTabSelect.appendChild(opt);
-      }
-    }
-
-    const selectVal = parseInt(chatTabSelect.value, 10);
-    if (!isNaN(selectVal)) {
-      userSelectedTabId = selectVal;
-    }
-
-    const selectedTab = chatgptTabs.find(t => t.id === userSelectedTabId) || chatgptTabs[0];
-    userSelectedTabId = selectedTab.id;
-
-    chatTargetTitle.textContent = selectedTab.title || 'ChatGPT';
-    chatTargetUrl.textContent = selectedTab.url;
-    chatTargetInfoBox.classList.remove('hidden');
-
-    return { targetTab: selectedTab };
-  }
-
-  chatTabSelect.addEventListener('change', () => {
-    const val = parseInt(chatTabSelect.value, 10);
-    if (!isNaN(val)) {
-      userSelectedTabId = val;
-    }
-    resolveTargetTab().catch(() => {});
-  });
-
-  try {
-    await resolveTargetTab();
-  } catch (e) {
-    console.warn('Initial tab target query failed:', e);
-  }
-
   // --- Helper: Read Master from Native Host ---
   async function loadMasterFile() {
     const targetPath = masterPathInput.value.trim();
     if (!targetPath) {
-      throw new Error('Please specify a local Markdown Master file path first.');
+      setMasterStatus('idle', 'No Master Selected');
+      cachedMasterContent = null;
+      masterMetaBox.classList.add('hidden');
+      masterContentBox.classList.add('hidden');
+      masterNotFoundBox.classList.add('hidden');
+      masterErrorBox.classList.add('hidden');
+      return null;
     }
 
     setMasterStatus('loading', 'Reading Master...');
     const startTime = performance.now();
 
-    const response = await browser.runtime.sendNativeMessage(HOST_NAME, {
-      action: 'master.read',
-      path: targetPath
-    });
+    let response;
+    try {
+      response = await browser.runtime.sendNativeMessage(HOST_NAME, {
+        action: 'master.read',
+        path: targetPath
+      });
+    } catch (sendErr) {
+      setMasterStatus('error', 'Host Error');
+      masterErrorBox.classList.remove('hidden');
+      masterErrorText.textContent = `Native Host Communication Error: ${sendErr.message || sendErr}`;
+      masterMetaBox.classList.add('hidden');
+      masterContentBox.classList.add('hidden');
+      masterNotFoundBox.classList.add('hidden');
+      cachedMasterContent = null;
+      return null;
+    }
 
     const elapsedMs = Math.round(performance.now() - startTime);
 
@@ -271,17 +161,36 @@ document.addEventListener('DOMContentLoaded', async () => {
       metaFilename.textContent = response.target.name;
       metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
       metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
+      if (metaFilehash) {
+        metaFilehash.textContent = response.target.hash ? `${response.target.hash.substring(0, 10)}...` : '--';
+        metaFilehash.title = response.target.hash || '';
+      }
       metaLatency.textContent = `${elapsedMs} ms`;
       masterMetaBox.classList.remove('hidden');
       masterContentPreview.textContent = response.content;
       masterContentBox.classList.remove('hidden');
       masterErrorBox.classList.add('hidden');
+      masterNotFoundBox.classList.add('hidden');
       return response.content;
     } else {
-      setMasterStatus('error', response.code || 'Read Error');
-      masterErrorBox.classList.remove('hidden');
-      masterErrorText.textContent = `[${response.code || 'ERROR'}] ${response.error || 'Failed to read Master file'}`;
-      throw new Error(response.error || 'Failed to read Master file');
+      cachedMasterContent = null;
+      masterMetaBox.classList.add('hidden');
+      masterContentBox.classList.add('hidden');
+
+      const errCode = response?.code || 'READ_ERROR';
+      const errMsg = response?.error || 'Failed to read Master file';
+
+      if (errCode === 'FILE_NOT_FOUND') {
+        setMasterStatus('error', 'FILE_NOT_FOUND');
+        masterNotFoundBox.classList.remove('hidden');
+        masterErrorBox.classList.add('hidden');
+      } else {
+        setMasterStatus('error', errCode);
+        masterNotFoundBox.classList.add('hidden');
+        masterErrorBox.classList.remove('hidden');
+        masterErrorText.textContent = `[${errCode}] ${errMsg}`;
+      }
+      return null;
     }
   }
 
@@ -362,13 +271,612 @@ document.addEventListener('DOMContentLoaded', async () => {
     return response.messages;
   }
 
-  // --- Milestone 4: Master Reconciliation Action ---
+  // --- Helper: Render Proposal Cards in UI ---
+  function renderProposals(result, isStale = false) {
+    if (!result || result.noChangeRequired || !result.proposals || result.proposals.length === 0) {
+      setReconcileStatus('success', 'No Update Required');
+      reconcileNoChangeBox.classList.remove('hidden');
+      reconcileProposalsBox.classList.add('hidden');
+      reconcileStaleBanner.classList.add('hidden');
+      btnApplyProposals.disabled = true;
+      if (result && result.summary) {
+        reconcileNoChangeDesc.textContent = result.summary;
+      }
+      return;
+    }
+
+    reconcileNoChangeBox.classList.add('hidden');
+    reconcileProposalsBox.classList.remove('hidden');
+
+    if (isStale) {
+      setReconcileStatus('stale', 'Master Changed (Stale)');
+      reconcileStaleBanner.classList.remove('hidden');
+    } else {
+      setReconcileStatus('success', `${result.proposals.length} Proposed`);
+      reconcileStaleBanner.classList.add('hidden');
+    }
+
+    reconcileSummaryText.textContent = result.summary || `Proposed ${result.proposals.length} change(s):`;
+    if (result.baseMasterHash) {
+      reconcileBaseHash.textContent = `Base: ${result.baseMasterHash.substring(0, 10)}...`;
+      reconcileBaseHash.title = `SHA-256 Base Hash: ${result.baseMasterHash}`;
+    } else {
+      reconcileBaseHash.textContent = '';
+    }
+
+    reconcileProposalsList.innerHTML = '';
+    let acceptedCount = 0;
+
+    for (const prop of result.proposals) {
+      if (prop.reviewState === 'accepted') acceptedCount++;
+
+      const card = document.createElement('div');
+      card.className = 'proposal-card';
+      card.dataset.id = prop.id;
+
+      if (prop.reviewState === 'accepted') card.classList.add('state-accepted');
+      else if (prop.reviewState === 'rejected') card.classList.add('state-rejected');
+      if (isStale) card.classList.add('state-stale');
+
+      // Header: Target Section & Operation Badge
+      const headerEl = document.createElement('div');
+      headerEl.className = 'proposal-card-header';
+
+      const sectionTitle = document.createElement('span');
+      sectionTitle.className = 'proposal-section-name';
+      sectionTitle.textContent = prop.targetSection;
+
+      const badgeGroup = document.createElement('div');
+      badgeGroup.style.display = 'flex';
+      badgeGroup.style.gap = '4px';
+      badgeGroup.style.alignItems = 'center';
+
+      const opBadge = document.createElement('span');
+      const opClass = prop.operation === 'ADD' ? 'badge-op-add' :
+                      prop.operation === 'REMOVE' ? 'badge-op-remove' : 'badge-op-modify';
+      opBadge.className = `badge-op ${opClass}`;
+      opBadge.textContent = prop.operation;
+      badgeGroup.appendChild(opBadge);
+
+      if (isStale) {
+        const staleTag = document.createElement('span');
+        staleTag.className = 'badge-op badge-stale';
+        staleTag.textContent = 'STALE';
+        badgeGroup.appendChild(staleTag);
+      }
+
+      headerEl.appendChild(sectionTitle);
+      headerEl.appendChild(badgeGroup);
+      card.appendChild(headerEl);
+
+      // Diff / Comparison Box
+      const diffBox = document.createElement('div');
+      diffBox.className = 'diff-box';
+
+      if (prop.currentContent) {
+        const currentPane = document.createElement('div');
+        currentPane.className = 'diff-pane diff-pane-current';
+        const curLabel = document.createElement('span');
+        curLabel.className = 'diff-pane-label';
+        curLabel.textContent = 'CURRENT';
+        const curContent = document.createElement('div');
+        curContent.className = 'diff-pane-content';
+        curContent.textContent = prop.currentContent;
+        currentPane.appendChild(curLabel);
+        currentPane.appendChild(curContent);
+        diffBox.appendChild(currentPane);
+      }
+
+      if (prop.proposedContent) {
+        const proposedPane = document.createElement('div');
+        proposedPane.className = 'diff-pane diff-pane-proposed';
+        const propLabel = document.createElement('span');
+        propLabel.className = 'diff-pane-label';
+        propLabel.textContent = prop.operation === 'ADD' ? 'PROPOSED ADDITION' : 'PROPOSED';
+        const propContent = document.createElement('div');
+        propContent.className = 'diff-pane-content';
+        propContent.textContent = prop.proposedContent;
+        proposedPane.appendChild(propLabel);
+        proposedPane.appendChild(propContent);
+        diffBox.appendChild(proposedPane);
+      }
+
+      card.appendChild(diffBox);
+
+      // Meta: Reason & Evidence
+      const metaBox = document.createElement('div');
+      metaBox.className = 'proposal-meta';
+
+      if (prop.reason) {
+        const reasonEl = document.createElement('div');
+        reasonEl.className = 'proposal-reason';
+        reasonEl.innerHTML = `<strong>Reason:</strong> ${prop.reason}`;
+        metaBox.appendChild(reasonEl);
+      }
+
+      if (prop.evidence) {
+        const evidenceEl = document.createElement('div');
+        evidenceEl.className = 'proposal-evidence';
+        evidenceEl.textContent = `Evidence: "${prop.evidence}"`;
+        metaBox.appendChild(evidenceEl);
+      }
+
+      card.appendChild(metaBox);
+
+      // Action Buttons: In-Memory Accept & Reject
+      const actionsBox = document.createElement('div');
+      actionsBox.className = 'proposal-actions';
+
+      const btnAccept = document.createElement('button');
+      btnAccept.className = 'btn-action btn-accept';
+      btnAccept.textContent = 'Accept';
+      if (prop.reviewState === 'accepted') btnAccept.classList.add('active');
+
+      if (isStale) {
+        btnAccept.disabled = true;
+        btnAccept.title = 'Master has been modified since proposal generation. Please reconcile again.';
+      }
+
+      const btnReject = document.createElement('button');
+      btnReject.className = 'btn-action btn-reject';
+      btnReject.textContent = 'Reject';
+      if (prop.reviewState === 'rejected') btnReject.classList.add('active');
+
+      btnAccept.addEventListener('click', async () => {
+        try {
+          // Re-verify staleness against current Master text
+          if (cachedMasterContent) {
+            const staleness = await window.LocalAIReconciler.validateProposalStaleness(
+              reconciliationEngine.getLastResult()?.baseMasterHash,
+              cachedMasterContent
+            );
+            if (staleness.isStale) {
+              renderProposals(reconciliationEngine.getLastResult(), true);
+              return;
+            }
+          }
+
+          await reconciliationEngine.setProposalReviewState(prop.id, 'accepted', cachedMasterContent);
+          card.classList.remove('state-rejected');
+          card.classList.add('state-accepted');
+          btnAccept.classList.add('active');
+          btnReject.classList.remove('active');
+
+          // Persist updated proposal state
+          const serialized = reconciliationEngine.serializeProposalData();
+          browser.storage.local.set({ activeProposalData: serialized }).catch(() => {});
+          updateApplyButtonState();
+        } catch (err) {
+          reconcileErrorBox.classList.remove('hidden');
+          reconcileErrorText.textContent = err.message || 'Error updating review state';
+        }
+      });
+
+      btnReject.addEventListener('click', async () => {
+        try {
+          await reconciliationEngine.setProposalReviewState(prop.id, 'rejected');
+          card.classList.remove('state-accepted');
+          card.classList.add('state-rejected');
+          btnReject.classList.add('active');
+          btnAccept.classList.remove('active');
+
+          // Persist updated proposal state
+          const serialized = reconciliationEngine.serializeProposalData();
+          browser.storage.local.set({ activeProposalData: serialized }).catch(() => {});
+          updateApplyButtonState();
+        } catch (err) {
+          console.warn('Error rejecting proposal:', err);
+        }
+      });
+
+      actionsBox.appendChild(btnReject);
+      actionsBox.appendChild(btnAccept);
+      card.appendChild(actionsBox);
+
+      reconcileProposalsList.appendChild(card);
+    }
+
+    function updateApplyButtonState() {
+      const currentProps = reconciliationEngine ? reconciliationEngine.getProposals() : [];
+      const numAccepted = currentProps.filter(p => p.reviewState === 'accepted').length;
+      if (numAccepted > 0 && !isStale) {
+        btnApplyProposals.disabled = false;
+        btnApplyProposals.querySelector('.btn-text').textContent = `Apply ${numAccepted} Accepted Change(s) to Master`;
+      } else {
+        btnApplyProposals.disabled = true;
+        btnApplyProposals.querySelector('.btn-text').textContent = 'Apply Accepted Changes to Master';
+      }
+    }
+
+    updateApplyButtonState();
+  }
+
+  // --- Restore Saved State (Master Path & Active Proposals) from Storage ---
+  try {
+    const stored = await browser.storage.local.get(['selectedMasterPath', 'activeProposalData']);
+    if (stored && stored.selectedMasterPath) {
+      masterPathInput.value = stored.selectedMasterPath;
+      await loadMasterFile();
+    }
+
+    if (stored && stored.activeProposalData && reconciliationEngine) {
+      reconciliationEngine.deserializeProposalData(stored.activeProposalData);
+      const restoredResult = reconciliationEngine.getLastResult();
+
+      if (restoredResult) {
+        let isStale = false;
+        if (cachedMasterContent) {
+          const staleness = await window.LocalAIReconciler.validateProposalStaleness(
+            restoredResult.baseMasterHash,
+            cachedMasterContent
+          );
+          isStale = staleness.isStale;
+        }
+        renderProposals(restoredResult, isStale);
+      }
+    }
+  } catch (err) {
+    console.warn('Could not restore state from storage:', err);
+  }
+
+  // Listen for storage changes from persistent picker window
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.selectedMasterPath) {
+      const newPath = changes.selectedMasterPath.newValue;
+      if (newPath) {
+        masterPathInput.value = newPath;
+        loadMasterFile();
+      }
+    }
+  });
+
+  // Handle Manual Path Input Typing
+  masterPathInput.addEventListener('input', () => {
+    const currentPath = masterPathInput.value.trim();
+    cachedMasterContent = null;
+    masterNotFoundBox.classList.add('hidden');
+    masterErrorBox.classList.add('hidden');
+    browser.storage.local.set({ selectedMasterPath: currentPath }).catch(() => {});
+    if (currentPath === '') {
+      setMasterStatus('idle', 'No Master Selected');
+    } else {
+      setMasterStatus('idle', 'Path Ready');
+    }
+  });
+
+  // Record current window ID if running in a standalone popup window
+  try {
+    const currentWin = await browser.windows.getCurrent();
+    if (currentWin && currentWin.type === 'popup') {
+      browser.storage.local.set({ activeControlPanelWindowId: currentWin.id }).catch(() => {});
+    }
+  } catch (e) {}
+
+  // Helper: Open or reuse single persistent window for native dialogs
+  async function openPersistentPicker(action) {
+    const targetUrl = browser.runtime.getURL(`pages/master-picker.html?action=${action}`);
+
+    try {
+      const currentWin = await browser.windows.getCurrent();
+      const stored = await browser.storage.local.get(['activeControlPanelWindowId']);
+
+      // 1. If currently inside the standalone extension window, navigate in-place!
+      if (currentWin && (currentWin.type === 'popup' || (stored && stored.activeControlPanelWindowId === currentWin.id))) {
+        await browser.storage.local.set({ activeControlPanelWindowId: currentWin.id });
+        window.location.href = targetUrl;
+        return;
+      }
+
+      // 2. If an existing standalone window is already open, reuse and focus it!
+      if (stored && stored.activeControlPanelWindowId) {
+        try {
+          const existingWin = await browser.windows.get(stored.activeControlPanelWindowId, { populate: true });
+          if (existingWin) {
+            if (existingWin.tabs && existingWin.tabs.length > 0) {
+              await browser.tabs.update(existingWin.tabs[0].id, { url: targetUrl });
+            }
+            await browser.windows.update(stored.activeControlPanelWindowId, { focused: true });
+            return;
+          }
+        } catch (e) {
+          // Stored window ID is no longer open
+        }
+      }
+
+      // 3. Otherwise create a single new standalone window and record its ID
+      const newWin = await browser.windows.create({
+        url: targetUrl,
+        type: 'popup',
+        width: 480,
+        height: 600
+      });
+      await browser.storage.local.set({ activeControlPanelWindowId: newWin.id });
+    } catch (err) {
+      window.location.href = targetUrl;
+    }
+  }
+
+  // --- Milestone 6: Browse Existing Master via Persistent Native Dialog Window ---
+  btnBrowseMaster.addEventListener('click', async () => {
+    await openPersistentPicker('browse');
+  });
+
+  // --- Milestone 6: New Master File via Persistent Native Dialog Window ---
+  btnNewMaster.addEventListener('click', async () => {
+    await openPersistentPicker('new');
+  });
+
+  // --- Milestone 6 & 2: Read Master Action ---
+  btnReadMaster.addEventListener('click', async () => {
+    btnReadMaster.disabled = true;
+    reconcileSuccessBox.classList.add('hidden');
+
+    try {
+      const masterText = await loadMasterFile();
+
+      // If active proposal exists, check staleness against newly read Master
+      if (masterText && reconciliationEngine && reconciliationEngine.getLastResult()) {
+        const lastRes = reconciliationEngine.getLastResult();
+        const staleness = await window.LocalAIReconciler.validateProposalStaleness(
+          lastRes.baseMasterHash,
+          masterText
+        );
+        renderProposals(lastRes, staleness.isStale);
+      }
+    } catch (err) {
+      masterErrorBox.classList.remove('hidden');
+      masterErrorText.textContent = err.message || 'Failed to read Master file';
+    } finally {
+      btnReadMaster.disabled = false;
+    }
+  });
+
+  // --- Milestone 6: Create Standard Master from Warning Box Prompt ---
+  btnCreateMaster.addEventListener('click', async () => {
+    const targetPath = masterPathInput.value.trim();
+    if (!targetPath) return;
+
+    btnCreateMaster.disabled = true;
+    setMasterStatus('loading', 'Creating Master Template...');
+
+    try {
+      const response = await browser.runtime.sendNativeMessage(HOST_NAME, {
+        action: 'master.create',
+        path: targetPath
+      });
+
+      if (response && response.status === 'ok') {
+        masterNotFoundBox.classList.add('hidden');
+        await browser.storage.local.set({ selectedMasterPath: targetPath });
+        await loadMasterFile();
+      } else {
+        setMasterStatus('error', response?.code || 'Create Failed');
+        masterErrorBox.classList.remove('hidden');
+        masterErrorText.textContent = `[${response?.code || 'ERROR'}] ${response?.error || 'Failed to create Master'}`;
+      }
+    } catch (err) {
+      setMasterStatus('error', 'Create Failed');
+      masterErrorBox.classList.remove('hidden');
+      masterErrorText.textContent = `[CREATE_FAILED] ${err.message || err}`;
+    } finally {
+      btnCreateMaster.disabled = false;
+    }
+  });
+
+  let userSelectedTabId = null;
+
+  async function queryAllBrowserTabs() {
+    let allTabs = [];
+    try {
+      allTabs = await browser.tabs.query({});
+    } catch (e) {
+      allTabs = [];
+    }
+    return (allTabs || []).filter(t => t.url && !t.url.startsWith('moz-extension://'));
+  }
+
+  async function resolveTargetTab() {
+    const browserTabs = await queryAllBrowserTabs();
+
+    // Identify active browsing tab in the normal Firefox window
+    let activeBrowsingTab = null;
+    try {
+      const normalWindows = await browser.windows.getAll({ populate: true, windowTypes: ['normal'] });
+      const focusedNormal = normalWindows.find(w => w.focused) || normalWindows[0] || null;
+      if (focusedNormal && focusedNormal.tabs) {
+        activeBrowsingTab = focusedNormal.tabs.find(t => t.active) || null;
+      }
+    } catch (e) {
+      activeBrowsingTab = browserTabs.find(t => t.active) || null;
+    }
+
+    const chatgptTabs = browserTabs.filter(t => 
+      t.url && (t.url.startsWith('https://chatgpt.com') || t.url.startsWith('https://chat.openai.com'))
+    );
+
+    if (chatgptTabs.length === 0) {
+      userSelectedTabId = null;
+      const activeUrl = activeBrowsingTab?.url || 'No active web page';
+      chatTargetTitle.textContent = activeBrowsingTab?.title || 'Non-ChatGPT Tab';
+      chatTargetUrl.textContent = activeUrl;
+      chatTargetInfoBox.classList.remove('hidden');
+      chatTabSelectGroup.classList.add('hidden');
+
+      return {
+        targetTab: null,
+        error: `[NO_CHATGPT_TAB] No open ChatGPT tab found in browser.\n\nActive Tab URL: ${activeUrl}\nPlease open a conversation on chatgpt.com or chat.openai.com.`
+      };
+    }
+
+    const isActiveChatGPT = activeBrowsingTab && (
+      activeBrowsingTab.url.startsWith('https://chatgpt.com') || 
+      activeBrowsingTab.url.startsWith('https://chat.openai.com')
+    );
+
+    if (isActiveChatGPT) {
+      userSelectedTabId = activeBrowsingTab.id;
+      chatTabSelectGroup.classList.add('hidden');
+      chatTargetTitle.textContent = activeBrowsingTab.title || 'ChatGPT';
+      chatTargetUrl.textContent = activeBrowsingTab.url;
+      chatTargetInfoBox.classList.remove('hidden');
+      return { targetTab: activeBrowsingTab };
+    }
+
+    if (chatgptTabs.length === 1) {
+      const target = chatgptTabs[0];
+      userSelectedTabId = target.id;
+      chatTabSelectGroup.classList.add('hidden');
+      chatTargetTitle.textContent = target.title || 'ChatGPT';
+      chatTargetUrl.textContent = target.url;
+      chatTargetInfoBox.classList.remove('hidden');
+      return { targetTab: target };
+    }
+
+    chatTabSelectGroup.classList.remove('hidden');
+
+    const existingOptions = Array.from(chatTabSelect.options).map(o => parseInt(o.value, 10));
+    const currentTabIds = chatgptTabs.map(t => t.id);
+    const optionsMatch = existingOptions.length === currentTabIds.length && 
+                         existingOptions.every((id, idx) => id === currentTabIds[idx]);
+
+    if (!optionsMatch) {
+      chatTabSelect.innerHTML = '';
+      for (const tab of chatgptTabs) {
+        const opt = document.createElement('option');
+        opt.value = tab.id;
+        let pathSnippet = '';
+        try {
+          pathSnippet = new URL(tab.url).pathname;
+        } catch (e) {
+          pathSnippet = tab.url;
+        }
+        opt.textContent = `${tab.title || 'ChatGPT'} (${pathSnippet})`;
+        if (userSelectedTabId === tab.id) {
+          opt.selected = true;
+        }
+        chatTabSelect.appendChild(opt);
+      }
+    }
+
+    const selectVal = parseInt(chatTabSelect.value, 10);
+    if (!isNaN(selectVal)) {
+      userSelectedTabId = selectVal;
+    }
+
+    const selectedTab = chatgptTabs.find(t => t.id === userSelectedTabId) || chatgptTabs[0];
+    userSelectedTabId = selectedTab.id;
+
+    chatTargetTitle.textContent = selectedTab.title || 'ChatGPT';
+    chatTargetUrl.textContent = selectedTab.url;
+    chatTargetInfoBox.classList.remove('hidden');
+
+    return { targetTab: selectedTab };
+  }
+
+  chatTabSelect.addEventListener('change', () => {
+    const val = parseInt(chatTabSelect.value, 10);
+    if (!isNaN(val)) {
+      userSelectedTabId = val;
+    }
+    resolveTargetTab().catch(() => {});
+  });
+
+  try {
+    await resolveTargetTab();
+  } catch (e) {
+    console.warn('Initial tab target query failed:', e);
+  }
+
+  // --- Milestone 6: Apply Accepted Changes to Master Action ---
+  btnApplyProposals.addEventListener('click', async () => {
+    btnApplyProposals.disabled = true;
+    setReconcileStatus('loading', 'Applying Changes...');
+    reconcileSuccessBox.classList.add('hidden');
+    reconcileErrorBox.classList.add('hidden');
+
+    try {
+      const targetPath = masterPathInput.value.trim();
+      if (!targetPath) {
+        throw new Error('No Master file path specified.');
+      }
+
+      // Step 1: Ensure current Master is loaded
+      let masterText = cachedMasterContent;
+      if (!masterText) {
+        masterText = await loadMasterFile();
+      }
+
+      if (!masterText) {
+        throw new Error('No valid Master file loaded. Please select or create a Master file first.');
+      }
+
+      const lastResult = reconciliationEngine ? reconciliationEngine.getLastResult() : null;
+      if (!lastResult || !lastResult.baseMasterHash) {
+        throw new Error('No active reconciliation session found. Please reconcile first.');
+      }
+
+      // Step 2: Assemble new Master content from accepted proposals
+      const currentProposals = reconciliationEngine.getProposals();
+      const assembleRes = window.LocalAIAssembler.applyProposalsToMaster(masterText, currentProposals);
+
+      if (!assembleRes.modified) {
+        throw new Error('No proposals were marked as Accepted.');
+      }
+
+      // Step 3: Send atomic write request to Native Host with baseMasterHash
+      const response = await browser.runtime.sendNativeMessage(HOST_NAME, {
+        action: 'master.write',
+        path: targetPath,
+        content: assembleRes.assembledText,
+        baseMasterHash: lastResult.baseMasterHash
+      });
+
+      if (response && response.status === 'ok' && response.action === 'master.write') {
+        // Step 4: Update UI and state
+        cachedMasterContent = assembleRes.assembledText;
+        setMasterStatus('success', 'Master Updated');
+        metaFilename.textContent = response.target.name;
+        metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
+        metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
+        if (metaFilehash) {
+          metaFilehash.textContent = response.target.hash ? `${response.target.hash.substring(0, 10)}...` : '--';
+          metaFilehash.title = response.target.hash || '';
+        }
+        masterContentPreview.textContent = assembleRes.assembledText;
+        masterMetaBox.classList.remove('hidden');
+        masterContentBox.classList.remove('hidden');
+
+        // Step 5: Show Success & Backup Confirmation Box
+        reconcileSuccessBox.classList.remove('hidden');
+        reconcileSuccessDesc.textContent = `Applied ${assembleRes.proposalCount} change(s) via atomic replacement.`;
+        reconcileBackupMeta.textContent = `1-Generation Backup: ${response.target.backupPath} (${response.target.backupSizeBytes} bytes)`;
+
+        setReconcileStatus('success', 'Master Updated');
+
+        // Clear active proposal data from storage now that changes are committed
+        browser.storage.local.remove(['activeProposalData']).catch(() => {});
+        reconcileProposalsBox.classList.add('hidden');
+      } else {
+        throw new Error(response.error || 'Native host failed to safely write Master file');
+      }
+    } catch (err) {
+      setReconcileStatus('error', 'Write Error');
+      reconcileErrorBox.classList.remove('hidden');
+      reconcileErrorText.textContent = `Failed to apply changes:\n${err.message || err}`;
+    } finally {
+      btnApplyProposals.disabled = false;
+    }
+  });
+
+  // --- Milestone 5 & 4: Master Reconciliation Action ---
   btnReconcile.addEventListener('click', async () => {
     setReconcileStatus('loading', 'Reconciling...');
     btnReconcile.disabled = true;
+    reconcileSuccessBox.classList.add('hidden');
     reconcileErrorBox.classList.add('hidden');
     reconcileNoChangeBox.classList.add('hidden');
     reconcileProposalsBox.classList.add('hidden');
+    reconcileStaleBanner.classList.add('hidden');
     reconcileProposalsList.innerHTML = '';
 
     try {
@@ -376,6 +884,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       let masterText = cachedMasterContent;
       if (!masterText) {
         masterText = await loadMasterFile();
+      }
+
+      if (!masterText) {
+        throw new Error('No valid Master file loaded. Please select or create a Master file first.');
       }
 
       // 2. Ensure Conversation is extracted
@@ -390,137 +902,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       // 3. Execute Semantic Reconciliation
+      const targetPath = masterPathInput.value.trim();
       const result = await reconciliationEngine.reconcile({
         masterText: masterText,
-        conversationTurns: conversationTurns
+        conversationTurns: conversationTurns,
+        masterPath: targetPath
       });
 
-      // 4. Render Reconciliation Results
-      if (result.noChangeRequired || result.proposals.length === 0) {
-        setReconcileStatus('success', 'No Update Required');
-        reconcileNoChangeBox.classList.remove('hidden');
-        if (result.summary) {
-          reconcileNoChangeDesc.textContent = result.summary;
-        }
-      } else {
-        setReconcileStatus('success', `${result.proposals.length} Proposed`);
-        reconcileSummaryText.textContent = result.summary || `Proposed ${result.proposals.length} change(s):`;
-        reconcileProposalsList.innerHTML = '';
+      // 4. Persist result in browser local storage
+      const serialized = reconciliationEngine.serializeProposalData();
+      browser.storage.local.set({ activeProposalData: serialized }).catch(() => {});
 
-        for (const prop of result.proposals) {
-          const card = document.createElement('div');
-          card.className = 'proposal-card';
-          card.dataset.id = prop.id;
-
-          // Header: Target Section & Operation Badge
-          const headerEl = document.createElement('div');
-          headerEl.className = 'proposal-card-header';
-
-          const sectionTitle = document.createElement('span');
-          sectionTitle.className = 'proposal-section-name';
-          sectionTitle.textContent = prop.targetSection;
-
-          const opBadge = document.createElement('span');
-          const opClass = prop.operation === 'ADD' ? 'badge-op-add' :
-                          prop.operation === 'REMOVE' ? 'badge-op-remove' : 'badge-op-modify';
-          opBadge.className = `badge-op ${opClass}`;
-          opBadge.textContent = prop.operation;
-
-          headerEl.appendChild(sectionTitle);
-          headerEl.appendChild(opBadge);
-          card.appendChild(headerEl);
-
-          // Diff / Comparison Box
-          const diffBox = document.createElement('div');
-          diffBox.className = 'diff-box';
-
-          if (prop.currentContent) {
-            const currentPane = document.createElement('div');
-            currentPane.className = 'diff-pane diff-pane-current';
-            const curLabel = document.createElement('span');
-            curLabel.className = 'diff-pane-label';
-            curLabel.textContent = 'CURRENT';
-            const curContent = document.createElement('div');
-            curContent.className = 'diff-pane-content';
-            curContent.textContent = prop.currentContent;
-            currentPane.appendChild(curLabel);
-            currentPane.appendChild(curContent);
-            diffBox.appendChild(currentPane);
-          }
-
-          if (prop.proposedContent) {
-            const proposedPane = document.createElement('div');
-            proposedPane.className = 'diff-pane diff-pane-proposed';
-            const propLabel = document.createElement('span');
-            propLabel.className = 'diff-pane-label';
-            propLabel.textContent = prop.operation === 'ADD' ? 'PROPOSED ADDITION' : 'PROPOSED';
-            const propContent = document.createElement('div');
-            propContent.className = 'diff-pane-content';
-            propContent.textContent = prop.proposedContent;
-            proposedPane.appendChild(propLabel);
-            proposedPane.appendChild(propContent);
-            diffBox.appendChild(proposedPane);
-          }
-
-          card.appendChild(diffBox);
-
-          // Meta: Reason & Evidence
-          const metaBox = document.createElement('div');
-          metaBox.className = 'proposal-meta';
-
-          if (prop.reason) {
-            const reasonEl = document.createElement('div');
-            reasonEl.className = 'proposal-reason';
-            reasonEl.innerHTML = `<strong>Reason:</strong> ${prop.reason}`;
-            metaBox.appendChild(reasonEl);
-          }
-
-          if (prop.evidence) {
-            const evidenceEl = document.createElement('div');
-            evidenceEl.className = 'proposal-evidence';
-            evidenceEl.textContent = `Evidence: "${prop.evidence}"`;
-            metaBox.appendChild(evidenceEl);
-          }
-
-          card.appendChild(metaBox);
-
-          // Action Buttons: In-Memory Accept & Reject
-          const actionsBox = document.createElement('div');
-          actionsBox.className = 'proposal-actions';
-
-          const btnAccept = document.createElement('button');
-          btnAccept.className = 'btn-action btn-accept';
-          btnAccept.textContent = 'Accept';
-
-          const btnReject = document.createElement('button');
-          btnReject.className = 'btn-action btn-reject';
-          btnReject.textContent = 'Reject';
-
-          btnAccept.addEventListener('click', () => {
-            reconciliationEngine.setProposalReviewState(prop.id, 'accepted');
-            card.classList.remove('state-rejected');
-            card.classList.add('state-accepted');
-            btnAccept.classList.add('active');
-            btnReject.classList.remove('active');
-          });
-
-          btnReject.addEventListener('click', () => {
-            reconciliationEngine.setProposalReviewState(prop.id, 'rejected');
-            card.classList.remove('state-accepted');
-            card.classList.add('state-rejected');
-            btnReject.classList.add('active');
-            btnAccept.classList.remove('active');
-          });
-
-          actionsBox.appendChild(btnReject);
-          actionsBox.appendChild(btnAccept);
-          card.appendChild(actionsBox);
-
-          reconcileProposalsList.appendChild(card);
-        }
-
-        reconcileProposalsBox.classList.remove('hidden');
-      }
+      // 5. Render Reconciliation Results
+      renderProposals(result, false);
     } catch (err) {
       setReconcileStatus('error', 'Reconciliation Failed');
       reconcileErrorBox.classList.remove('hidden');
@@ -548,23 +942,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // --- Milestone 2: Read Project Master Action ---
-  btnReadMaster.addEventListener('click', async () => {
-    btnReadMaster.disabled = true;
-    masterErrorBox.classList.add('hidden');
-    masterMetaBox.classList.add('hidden');
-    masterContentBox.classList.add('hidden');
-
-    try {
-      await loadMasterFile();
-    } catch (err) {
-      masterErrorBox.classList.remove('hidden');
-      masterErrorText.textContent = err.message || 'Failed to read Master file';
-    } finally {
-      btnReadMaster.disabled = false;
-    }
-  });
-
   // --- Milestone 1: Diagnostic Ping Action ---
   btnPing.addEventListener('click', async () => {
     setPingStatus('loading', 'Connecting...');
@@ -577,7 +954,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const response = await browser.runtime.sendNativeMessage(HOST_NAME, {
         action: 'ping',
-        payload: { source: 'm4_popup_diagnostic', timestamp: Date.now() }
+        payload: { source: 'm6_popup_diagnostic', timestamp: Date.now() }
       });
       const elapsedMs = Math.round(performance.now() - startTime);
 

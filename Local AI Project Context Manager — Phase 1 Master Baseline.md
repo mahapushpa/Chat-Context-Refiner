@@ -3,7 +3,7 @@
 ### Product, Architecture and Development Planning Baseline
 
 > **Status:** Phase 1 Authoritative Baseline (Development-Locked)  
-> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, and 4.  
+> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, and 6.  
 > **Primary V1 form:** Firefox WebExtension (MV3) + Node.js Native Messaging Host for use with the current open ChatGPT conversation and local Markdown Project Master.
 
 ---
@@ -1077,39 +1077,40 @@ Implemented Architecture:
 ```text
 Firefox WebExtension (MV3)
 │
-├── Content Script Extractor (content/extractor.js)
+├── Content Script Extractor (content/extractor.js) [M3]
 │     ├── DOM acquisition from visible ChatGPT page
 │     ├── Markdown normalization (headings, code fences with lang, lists, quotes)
 │     ├── UI noise stripping (copy widgets, SVGs, action bars)
 │     └── Direct Promise-based messaging listener (runtime.onMessage)
 │
-├── Reconciliation Engine (reconciliation/)
+├── Reconciliation Engine (reconciliation/) [M4, M5, M6]
 │     ├── Deterministic Preparation (preparation.js: bounded payload, normalization)
 │     ├── AI Provider Abstraction Boundary (provider-boundary.js: AIProvider contract, GenericAPIProvider, GeminiAPIProvider, MockAIProvider)
-│     └── Semantic Reconciliation Coordinator (reconciler.js: Compress-and-Replace, schema validation, in-memory review state)
+│     ├── Semantic Reconciler (reconciler.js: Compress-and-Replace, SHA-256 base hashing, stale validation, persistence)
+│     └── Deterministic Assembler (assembler.js: section-targeted Markdown patching, 1MB size safety)
 │
 ├── Popup Interface (popup/popup.html, popup.js, popup.css)
 │     ├── Multi-Tab Resolution Engine (lastFocusedWindow, in-place dropdown)
 │     ├── Master Path Selector & Persistence (browser.storage.local)
-│     ├── Master Reconciliation View (in-memory proposals, Accept/Reject controls)
+│     ├── Master Creation & Lifecycle Controls (Create Standard Master, Apply Accepted Changes)
+│     ├── Master Reconciliation & Review View (Accept/Reject, Stale Warning, Backup Confirmation)
 │     ├── Chronological Transcript & Extraction Stats Viewer
 │     └── Native Host Diagnostics (Ping / Latency / Stdio Verification)
 │
-└── Native Messaging Host (host/index.js & host.bat)
+├── Native Dialog Helper Window (pages/master-picker.html, master-picker.js) [M6]
+│     └── Persistent helper window for native Windows Open/Save file dialogs
+│
+└── Native Messaging Host (host/index.js & host.bat) [M1, M2, M6]
       ├── Stdio transport with 32-bit LE binary length framing
-      ├── master.read (1MB file size cap, .md extension check)
+      ├── master.read (1MB file size cap, .md extension check, normalized SHA-256 hash)
+      ├── master.create (standard 8-section technical baseline, FILE_ALREADY_EXISTS guard)
+      ├── master.write (baseMasterHash validation, 1-generation .bak backup, .tmp staging, atomic replace)
       └── ping / diagnostic action
 ```
 
-Future Proposal & Commit Components:
+Future Milestone Component:
 
 ```text
-├── Proposal / Review Engine (Milestone 5)
-│     └── structured proposal serialization & visual diff review
-│
-├── Safe Master Update Engine (Milestone 6)
-│     └── validation, 1-generation previous backup, and safe write (master.write)
-│
 └── Context Hydration Engine (Milestone 7)
       └── prepare Master for new AI session
 ```
@@ -1189,7 +1190,7 @@ Only after these work should convenience features be expanded.
 - no required JSON project-data store
 - no required TOML configuration layer
 
-## Locked Implementation Decisions (Milestones 1–4)
+## Locked Implementation Decisions (Milestones 1–6)
 
 - **Extension Framework**: Firefox Desktop Manifest V3 (strict minimum Firefox 109.0, Gecko ID: `local-ai-project-context-manager@local.dev`).
 - **Frontend Stack**: Plain modern JavaScript (ES6+), HTML5, and CSS3 without build tools, TypeScript, or frontend frameworks.
@@ -1202,17 +1203,19 @@ Only after these work should convenience features be expanded.
 - **Target Tab Resolution**: Strict 4-rule multi-tab resolution (`lastFocusedWindow`, direct active-tab focus, in-place dropdown for non-active focus, `[NO_CHATGPT_TAB]` error).
 - **Zero-F5 Reload Fallback**: Top-level script evaluation returning direct extraction results from `browser.scripting.executeScript()` without global variable dependencies.
 - **Hybrid Reconciliation Architecture**: Deterministic input preparation (normalization, bounded payload generation) combined with AI semantic reasoning for candidate change identification (Compress-and-Replace).
-- **Pluggable AI Provider Abstraction Boundary**: Isolated `AIProvider` base contract and test `MockAIProvider` preventing hard-coding to any specific vendor or model.
-- **Strict Read-Only Master in M4**: Proposals are generated and reviewed in transient memory (`reviewState: 'accepted' | 'rejected' | 'pending'`); the physical Master file on disk remains strictly read-only throughout M4.
+- **Pluggable AI Provider Abstraction Boundary**: Isolated `AIProvider` base contract, test `MockAIProvider`, `GenericAPIProvider`, and `GeminiAPIProvider` preventing hard-coding to any specific vendor or model.
 - **Candidate Change Operations**: Structured candidate operations `ADD`, `MODIFY`, `REMOVE` with target section, current content, proposed content, rationale, and evidence quote.
+- **Proposal Persistence & Stale Protection (Milestone 5)**: Proposals stored in `browser.storage.local` with normalized SHA-256 `baseMasterHash`. Live verification flags stale proposals (`isStale: true`) and blocks acceptance if the Master file has diverged.
+- **Controlled Master Creation (Milestone 6)**: `master.create` initializes standard 8-section technical baseline (`STANDARD_TECHNICAL_TEMPLATE`). Rejects existing target files with `FILE_ALREADY_EXISTS` to prevent accidental overwrites.
+- **Deterministic Master Assembler (Milestone 6)**: `applyProposalsToMaster` parses heading blocks, applies accepted changes to targeted sections, and validates assembled content $\le$ 1MB.
+- **Safe Master Write & Atomic Replacement (Milestone 6)**: `master.write` verifies live disk `baseMasterHash`, copies previous state to `<path>.bak` (1-generation backup), writes new content to `<path>.<timestamp>.tmp`, and performs atomic replacement via `fs.renameSync`.
+- **No Autonomous File Writing**: Physical filesystem creation and modification occur strictly upon explicit user interaction (`Create Standard Master` / `Apply Accepted Changes to Master`).
 
 ## Deferred / Next Milestone Decisions
 
-- exact visual diff/review UI and proposal serialization (Milestone 5)
-- exact backup filename/layout and `master.write` safe-write implementation (Milestone 6)
 - exact new-chat context hydration mechanism (Milestone 7)
-- checkpoint persistence and incremental turn slicing (deferred beyond M4)
-- SHA-256 stale proposal protection (Milestone 5/6)
+- checkpoint persistence and incremental turn slicing (deferred beyond Phase 1 MVP)
+- multi-generation backup rotation (`.bak.1`, `.bak.2`)
 - whether stable block IDs are needed (evaluated during reconciliation)
 - exact handling of future ChatGPT UI layout changes
 

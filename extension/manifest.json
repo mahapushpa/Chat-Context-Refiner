@@ -1,8 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Local AI Project Context Manager",
-  "version": "0.4.0",
-  "description": "Local AI Project Context Manager — Personal context manager for ChatGPT",
+  "version": "0.6.0",
   "browser_specific_settings": {
     "gecko": {
       "id": "local-ai-project-context-manager@local.dev",

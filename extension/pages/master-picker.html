@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master File Selection — Local AI Context Manager</title>
+  <link rel="stylesheet" href="../popup/popup.css">
+  <style>
+    body {
+      width: 100%;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: var(--bg-primary);
+    }
+    .picker-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .picker-card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .picker-msg {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .picker-path {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-cyan);
+      word-break: break-all;
+      background-color: #090d16;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+    .picker-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background-color: rgba(15, 23, 42, 0.6);
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      font-size: 11px;
+    }
+    .picker-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .picker-meta-label {
+      color: var(--text-secondary);
+    }
+    .picker-meta-val {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="picker-container">
+    <header class="header">
+      <div class="logo-title">
+        <svg class="app-icon" viewBox="0 0 48 48" width="22" height="22">
+          <rect width="48" height="48" rx="8" fill="#1e293b"/>
+          <path d="M14 12h20a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2z" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M18 20h12M18 24h8M18 28h10" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="34" cy="34" r="5" fill="#10b981"/>
+        </svg>
+        <span class="app-name">Local AI Context Manager</span>
+      </div>
+      <span id="picker-badge" class="badge">Master Selection</span>
+    </header>
+
+    <div class="picker-card">
+      <div class="card-header">
+        <span id="picker-title" class="card-title">Windows File Dialog</span>
+        <div class="status-indicator">
+          <span id="picker-status-dot" class="dot dot-loading"></span>
+          <span id="picker-status-text" class="status-label">Opening Dialog...</span>
+        </div>
+      </div>
+      <p id="picker-msg" class="picker-msg">Opening native Windows dialog. Please choose your Markdown Master file (.md).</p>
+      
+      <!-- Selected Path Display -->
+      <div id="picker-path-box" class="picker-path hidden"></div>
+
+      <!-- Loaded File Confirmation Metadata -->
+      <div id="picker-meta-box" class="picker-meta hidden">
+        <div class="picker-meta-row">
+          <span class="picker-meta-label">Status:</span>
+          <span class="picker-meta-val" style="color: var(--accent-green);">✓ Master Loaded & Ready</span>
+        </div>
+        <div class="picker-meta-row">
+          <span class="picker-meta-label">Size:</span>
+          <span id="picker-size-val" class="picker-meta-val">--</span>
+        </div>
+        <div class="picker-meta-row">
+          <span class="picker-meta-label">SHA-256:</span>
+          <span id="picker-hash-val" class="picker-meta-val">--</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="btn-row" style="margin-top: 4px;">
+        <button id="btn-picker-continue" class="primary-btn hidden">
+          <span class="btn-text">Open Project Control Panel →</span>
+        </button>
+        <button id="btn-picker-retry" class="secondary-btn hidden">
+          <span class="btn-text">Retry Dialog</span>
+        </button>
+        <button id="btn-picker-close" class="secondary-btn">
+          <span class="btn-text">Close</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>Controlled Native Host Security Boundary • Firefox MV3</span>
+  </footer>
+
+  <script src="master-picker.js"></script>
+</body>
+</html>
+
