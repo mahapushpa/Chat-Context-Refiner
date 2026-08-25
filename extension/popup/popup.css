@@ -80,6 +80,11 @@ body {
   gap: 10px;
 }
 
+.highlight-card {
+  border-top: 2px solid var(--accent-cyan);
+  background-color: #162032;
+}
+
 .card-header {
   display: flex;
   align-items: center;
@@ -308,7 +313,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 260px;
+  max-height: 200px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -426,6 +431,248 @@ body {
   color: #fca5a5;
   font-family: var(--font-mono);
   word-break: break-word;
+}
+
+/* Milestone 4: Master Reconciliation Styles */
+.info-block {
+  background-color: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.info-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.info-banner-icon {
+  color: var(--accent-green);
+  font-weight: bold;
+  font-size: 13px;
+}
+
+.info-banner-title {
+  color: var(--accent-green);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.info-banner-desc {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.card-footnote {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-align: center;
+  font-style: italic;
+}
+
+.proposals-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summary-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.proposals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.proposal-card {
+  background-color: #090d16;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.proposal-card.state-accepted {
+  border-left: 3px solid var(--accent-green);
+  background-color: rgba(16, 185, 129, 0.04);
+}
+
+.proposal-card.state-rejected {
+  border-left: 3px solid var(--accent-red);
+  background-color: rgba(239, 68, 68, 0.04);
+  opacity: 0.75;
+}
+
+.proposal-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.proposal-section-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-cyan);
+}
+
+.badge-op {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.badge-op-add {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: var(--accent-green);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.badge-op-modify {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: var(--accent-yellow);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.badge-op-remove {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: var(--accent-red);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.diff-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: #030712;
+  border: 1px solid rgba(51, 65, 85, 0.5);
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.diff-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.diff-pane-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.diff-pane-current .diff-pane-label {
+  color: #f87171;
+}
+
+.diff-pane-proposed .diff-pane-label {
+  color: #34d399;
+}
+
+.diff-pane-content {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 4px 6px;
+  border-radius: 3px;
+}
+
+.diff-pane-current .diff-pane-content {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  text-decoration: line-through;
+}
+
+.diff-pane-proposed .diff-pane-content {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: #a7f3d0;
+}
+
+.proposal-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.proposal-reason {
+  color: #cbd5e1;
+}
+
+.proposal-reason strong {
+  color: var(--text-secondary);
+}
+
+.proposal-evidence {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.proposal-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.btn-action {
+  border: none;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-accept {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: var(--accent-green);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.btn-accept:hover {
+  background-color: rgba(16, 185, 129, 0.3);
+}
+
+.btn-accept.active {
+  background-color: var(--accent-green);
+  color: #0f172a;
+}
+
+.btn-reject {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: var(--accent-red);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.btn-reject:hover {
+  background-color: rgba(239, 68, 68, 0.3);
+}
+
+.btn-reject.active {
+  background-color: var(--accent-red);
+  color: #ffffff;
 }
 
 .hidden {

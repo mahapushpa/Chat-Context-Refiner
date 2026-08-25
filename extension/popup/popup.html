@@ -18,75 +18,120 @@
         </svg>
         <span class="app-name">Local AI Context Manager</span>
       </div>
-      <span class="badge">Milestone 3</span>
+      <span class="badge">Milestone 4</span>
     </header>
 
-    <!-- Milestone 3: Current Conversation Acquisition Card -->
-    <section class="card">
+    <!-- Milestone 4: Master Reconciliation Card -->
+    <section class="card highlight-card">
       <div class="card-header">
+        <span class="card-title">Master Reconciliation</span>
+        <div class="status-indicator">
+          <span id="reconcile-status-dot" class="dot dot-idle"></span>
+          <span id="reconcile-status-text" class="status-label">Ready</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-reconcile" class="primary-btn">
+          <span class="btn-text">Reconcile Master</span>
+        </button>
+      </div>
+
+      <!-- No Change Status Box -->
+      <div id="reconcile-no-change-box" class="info-block hidden">
+        <div class="info-banner">
+          <span class="info-banner-icon">✓</span>
+          <span class="info-banner-title">No Master Update Required</span>
+        </div>
+        <p id="reconcile-no-change-desc" class="info-banner-desc">Conversation contains no accepted project changes differing from the current Master.</p>
+      </div>
+
+      <!-- Proposals List Box -->
+      <div id="reconcile-proposals-box" class="proposals-container hidden">
+        <div class="proposals-header">
+          <span id="reconcile-summary-text" class="summary-label">Proposed Changes:</span>
+        </div>
+        <div id="reconcile-proposals-list" class="proposals-list"></div>
+      </div>
+
+      <!-- Error Display -->
+      <div id="reconcile-error-box" class="error-block hidden">
+        <span id="reconcile-error-text"></span>
+      </div>
+
+      <div class="card-footnote">
+        Master remains strictly read-only in M4. Review decisions are kept in memory.
+      </div>
+    </section>
+
+    <!-- Milestone 3: Current Conversation Acquisition Card -->
+    <details class="card collapsible-card" open>
+      <summary class="card-header summary-header">
         <span class="card-title">Current Conversation</span>
         <div class="status-indicator">
           <span id="chat-status-dot" class="dot dot-idle"></span>
           <span id="chat-status-text" class="status-label">Ready</span>
         </div>
-      </div>
+      </summary>
 
-      <!-- Multiple ChatGPT Tabs Selection (if active tab is not ChatGPT) -->
-      <div id="chat-tab-select-group" class="input-group hidden">
-        <label for="chat-tab-select" class="input-label">Select ChatGPT Conversation Tab:</label>
-        <select id="chat-tab-select" class="text-input select-input"></select>
-      </div>
+      <div class="collapsible-body">
+        <!-- Multiple ChatGPT Tabs Selection (if active tab is not ChatGPT) -->
+        <div id="chat-tab-select-group" class="input-group hidden">
+          <label for="chat-tab-select" class="input-label">Select ChatGPT Conversation Tab:</label>
+          <select id="chat-tab-select" class="text-input select-input"></select>
+        </div>
 
-      <!-- Target Tab Diagnostic Information -->
-      <div id="chat-target-info-box" class="host-info hidden">
-        <div class="info-row">
-          <span class="info-label">Target Tab Title:</span>
-          <span id="chat-target-title" class="info-value">--</span>
+        <!-- Target Tab Diagnostic Information -->
+        <div id="chat-target-info-box" class="host-info hidden">
+          <div class="info-row">
+            <span class="info-label">Target Tab Title:</span>
+            <span id="chat-target-title" class="info-value">--</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Active Tab URL:</span>
+            <span id="chat-target-url" class="info-value">--</span>
+          </div>
         </div>
-        <div class="info-row">
-          <span class="info-label">Active Tab URL:</span>
-          <span id="chat-target-url" class="info-value">--</span>
-        </div>
-      </div>
 
-      <div class="btn-row">
-        <button id="btn-read-chat" class="primary-btn">
-          <span class="btn-text">Read Current Conversation</span>
-        </button>
-      </div>
+        <div class="btn-row">
+          <button id="btn-read-chat" class="secondary-btn">
+            <span class="btn-text">Read Current Conversation</span>
+          </button>
+        </div>
 
-      <!-- Extraction Stats Summary -->
-      <div id="chat-stats-box" class="stats-row hidden">
-        <div class="stat-badge">
-          <span class="stat-label">Messages:</span>
-          <span id="stat-total" class="stat-val">0</span>
+        <!-- Extraction Stats Summary -->
+        <div id="chat-stats-box" class="stats-row hidden">
+          <div class="stat-badge">
+            <span class="stat-label">Messages:</span>
+            <span id="stat-total" class="stat-val">0</span>
+          </div>
+          <div class="stat-badge stat-user">
+            <span class="stat-label">User:</span>
+            <span id="stat-user" class="stat-val">0</span>
+          </div>
+          <div class="stat-badge stat-assistant">
+            <span class="stat-label">Assistant:</span>
+            <span id="stat-assistant" class="stat-val">0</span>
+          </div>
         </div>
-        <div class="stat-badge stat-user">
-          <span class="stat-label">User:</span>
-          <span id="stat-user" class="stat-val">0</span>
-        </div>
-        <div class="stat-badge stat-assistant">
-          <span class="stat-label">Assistant:</span>
-          <span id="stat-assistant" class="stat-val">0</span>
-        </div>
-      </div>
 
-      <!-- Chronological Transcript Preview -->
-      <div id="chat-transcript-box" class="transcript-container hidden">
-        <div class="transcript-header">
-          <span class="log-label">Chronological Transcript:</span>
+        <!-- Chronological Transcript Preview -->
+        <div id="chat-transcript-box" class="transcript-container hidden">
+          <div class="transcript-header">
+            <span class="log-label">Chronological Transcript:</span>
+          </div>
+          <div id="chat-messages-list" class="messages-list"></div>
         </div>
-        <div id="chat-messages-list" class="messages-list"></div>
-      </div>
 
-      <!-- Error Display -->
-      <div id="chat-error-box" class="error-block hidden">
-        <span id="chat-error-text"></span>
+        <!-- Error Display -->
+        <div id="chat-error-box" class="error-block hidden">
+          <span id="chat-error-text"></span>
+        </div>
       </div>
-    </section>
+    </details>
 
     <!-- Milestone 2: Project Master Selection Card -->
-    <details class="card collapsible-card">
+    <details class="card collapsible-card" open>
       <summary class="card-header summary-header">
         <span class="card-title">Project Master (.md)</span>
         <div class="status-indicator">
@@ -183,10 +228,13 @@
     </details>
 
     <footer class="footer">
-      <span>Target: Firefox Desktop MV3 • Controlled Local Extraction</span>
+      <span>Target: Firefox Desktop MV3 • Local Hybrid Reconciliation</span>
     </footer>
   </div>
 
+  <script src="../reconciliation/preparation.js"></script>
+  <script src="../reconciliation/provider-boundary.js"></script>
+  <script src="../reconciliation/reconciler.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

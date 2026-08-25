@@ -2,9 +2,9 @@
 ## Phase 1 — Master Baseline
 ### Product, Architecture and Development Planning Baseline
 
-> **Status:** Phase 1 milestone draft  
-> **Purpose:** Establish one mature, clear baseline before preparing the coding-AI development prompt.  
-> **Primary V1 form:** Firefox WebExtension for use with the current open ChatGPT conversation.
+> **Status:** Phase 1 Authoritative Baseline (Development-Locked)  
+> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, and 4.  
+> **Primary V1 form:** Firefox WebExtension (MV3) + Node.js Native Messaging Host for use with the current open ChatGPT conversation and local Markdown Project Master.
 
 ---
 
@@ -157,6 +157,20 @@ A separate user-managed OpenAI API key is not a prerequisite for the browser wor
 The extension must not attempt to extract browser credentials, session cookies, or authentication secrets.
 
 The exact technical mechanism for communicating with ChatGPT remains a development-stage decision and must respect the capabilities and restrictions of Firefox and the ChatGPT web application.
+
+## 5.4 Locked Extension & Native Host Architecture
+
+Development through Milestone 1 established the locked communication and execution stack:
+
+1. **Firefox WebExtension (Manifest V3)**:
+   - Strict minimum browser version: Firefox 109.0.
+   - Gecko Add-on ID: `local-ai-project-context-manager@local.dev`.
+   - Implementation: Plain modern JavaScript (ES6+), HTML5, and CSS3 without build tools, TypeScript, or frontend frameworks.
+2. **Node.js Native Messaging Host**:
+   - Host Identifier: `local_ai_context_manager`.
+   - Communication: Stdio transport with standard 32-bit little-endian binary length prefix framing.
+   - Windows Launcher: Batch script wrapper `host.bat` (with `@echo off` to prevent stdout corruption) registered in Windows Registry at `HKCU\Software\Mozilla\NativeMessagingHosts\local_ai_context_manager`.
+   - Purpose: Perform controlled, application-specific filesystem operations (`ping`, `master.read`, and future safe writes) without exposing generic shell/filesystem execution to the browser.
 
 ---
 
@@ -621,6 +635,28 @@ The primary project data model is intentionally simple:
 
 No database is required for the Master.
 
+### 21.1 Master Location Model (Option C — Explicit User Selection)
+
+Development through Milestone 2 established the locked Master location model:
+
+1. **Explicit User Selection**:
+   - The user explicitly selects/specifies the exact local filesystem path to their Markdown Master file (e.g. `E:\path\to\project_master.md`).
+   - There is no fixed global project root directory, and no automatic filesystem scanning or inference.
+2. **Persistent Path Storage**:
+   - The user-selected path is stored locally in `browser.storage.local` (`selectedMasterPath`) for convenience across popup re-opens.
+3. **Controlled Native Host Access (`master.read`)**:
+   - The native host validates that the target path ends with `.md`, exists as a regular file, and can be read safely.
+   - Target files that do not exist return a structured `FILE_NOT_FOUND` error.
+   - Non-Markdown files return a structured `INVALID_TARGET` error.
+
+### 21.2 Master File Limits and Safety Boundaries
+
+1. **Strict File Size Cap**:
+   - Master files are strictly capped at **1MB (1,048,576 bytes)**.
+   - Files exceeding 1MB are rejected with a controlled `FILE_TOO_LARGE` error.
+2. **No Arbitrary Code/File Execution**:
+   - The native host provides application-specific actions only (`ping`, `master.read`, and future safe writes). Generic filesystem execution or arbitrary command running is strictly prohibited.
+
 ### SQLite
 
 Not required for V1.
@@ -805,6 +841,37 @@ Examples of acceptable fallback:
 - user confirms an operation explicitly
 
 > **The product must not depend on a capability that the environment cannot reliably provide.**
+
+## 27.1 Conversation Acquisition (Option A — Content Script DOM Extraction)
+
+Development through Milestone 3 established the locked conversation acquisition architecture:
+
+1. **Direct In-Browser Acquisition**:
+   - Extraction is performed directly from the visible ChatGPT page DOM using a content script (`content/extractor.js`).
+   - No external OpenAI/ChatGPT API keys or cloud API access are required for conversation reading.
+2. **Structured Content Preservation**:
+   - Meaningful conversation formatting is preserved: headings (`#`, `##`, `###`), ordered/unordered lists, code fences with language tags (e.g. ` ```javascript `), blockquotes, and bold/italic text.
+   - Raw conversation text is not flattened or duplicated.
+   - UI artifacts (copy buttons, feedback widgets, SVG icons, action bars) are stripped cleanly.
+3. **Transient In-Memory Transport Representation**:
+   - The extracted conversation turns are held in a transient in-memory array: `[ { role: 'user' | 'assistant', content: string } ]`.
+   - The raw conversation is not saved to the Master, and is not stored in an intermediate JSON or SQLite database.
+
+## 27.2 Multi-ChatGPT-Tab Selection Rule
+
+The extension handles multiple browser tabs safely without guessing:
+
+1. **Tab Querying**: Queries open tabs targeting the user's active window (`lastFocusedWindow`).
+2. **Rule 1 — Single ChatGPT Tab**: If exactly one ChatGPT tab is open in the window, it is targeted directly.
+3. **Rule 2 — Multiple ChatGPT Tabs (Active Focus)**: If multiple ChatGPT tabs are open and the currently active tab is a supported ChatGPT conversation, the active tab is used directly.
+4. **Rule 3 — Multiple ChatGPT Tabs (Non-ChatGPT Focus)**: If multiple ChatGPT tabs are open and the user opens the popup from a non-ChatGPT tab (e.g. `about:debugging`), the extension renders an in-place dropdown selector listing page titles and URL paths. The user explicitly selects the target conversation (`userSelectedTabId`).
+5. **Rule 4 — Zero ChatGPT Tabs**: If no ChatGPT tabs exist, a controlled `[NO_CHATGPT_TAB]` notice is displayed reporting the active non-ChatGPT URL.
+
+## 27.3 Zero-F5 Reload Fallback
+
+1. **Declarative Messaging Primary Path**: Content script communicates directly via `browser.tabs.sendMessage()`.
+2. **Dynamic Injection Fallback**: If the extension is reloaded in `about:debugging` while a ChatGPT tab is already open (causing previous message ports to disconnect), the fallback executes `browser.scripting.executeScript()`, directly evaluating and returning the extracted conversation without requiring an F5 page refresh.
+3. **Zero Global Dependencies**: The extraction mechanism does not rely on `window.LocalAIContextExtractor` or cross-execution global state.
 
 ---
 
@@ -1003,35 +1070,49 @@ Future AI Context
 
 # 36. Architecture Direction for Development
 
-The implementation should separate the extension into simple responsibilities.
+The implementation separates the system into simple, decoupled responsibilities across the browser extension and the native host.
 
-Conceptually:
+Implemented Architecture:
 
 ```text
-Firefox Extension
+Firefox WebExtension (MV3)
 │
-├── Chat Integration
-│     └── current ChatGPT conversation acquisition
+├── Content Script Extractor (content/extractor.js)
+│     ├── DOM acquisition from visible ChatGPT page
+│     ├── Markdown normalization (headings, code fences with lang, lists, quotes)
+│     ├── UI noise stripping (copy widgets, SVGs, action bars)
+│     └── Direct Promise-based messaging listener (runtime.onMessage)
 │
-├── Master Manager
-│     └── Markdown file handling
+├── Reconciliation Engine (reconciliation/)
+│     ├── Deterministic Preparation (preparation.js: bounded payload, normalization)
+│     ├── AI Provider Abstraction Boundary (provider-boundary.js: AIProvider contract, GenericAPIProvider, GeminiAPIProvider, MockAIProvider)
+│     └── Semantic Reconciliation Coordinator (reconciler.js: Compress-and-Replace, schema validation, in-memory review state)
 │
-├── Reconciliation Engine
-│     └── compare current discussion with Master
+├── Popup Interface (popup/popup.html, popup.js, popup.css)
+│     ├── Multi-Tab Resolution Engine (lastFocusedWindow, in-place dropdown)
+│     ├── Master Path Selector & Persistence (browser.storage.local)
+│     ├── Master Reconciliation View (in-memory proposals, Accept/Reject controls)
+│     ├── Chronological Transcript & Extraction Stats Viewer
+│     └── Native Host Diagnostics (Ping / Latency / Stdio Verification)
 │
-├── Proposal / Review
-│     └── change classification + diff
-│
-├── Commit / Recovery
-│     └── validation + previous-version protection
-│
-└── Context Preparation
-      └── prepare Master for new chat
+└── Native Messaging Host (host/index.js & host.bat)
+      ├── Stdio transport with 32-bit LE binary length framing
+      ├── master.read (1MB file size cap, .md extension check)
+      └── ping / diagnostic action
 ```
 
-The exact technology, file APIs, extension APIs, UI libraries, and proposal serialization should be selected during development after verifying Firefox capabilities.
+Future Proposal & Commit Components:
 
-Do not build unnecessary infrastructure before the core workflow works.
+```text
+├── Proposal / Review Engine (Milestone 5)
+│     └── structured proposal serialization & visual diff review
+│
+├── Safe Master Update Engine (Milestone 6)
+│     └── validation, 1-generation previous backup, and safe write (master.write)
+│
+└── Context Hydration Engine (Milestone 7)
+      └── prepare Master for new AI session
+```
 
 ---
 
@@ -1074,7 +1155,7 @@ Only after these work should convenience features be expanded.
 
 # 38. Phase 1 Acceptance Boundary
 
-## Accepted
+## Accepted Product Decisions
 
 - Firefox WebExtension as V1 application form
 - ChatGPT as the initial AI environment
@@ -1108,23 +1189,32 @@ Only after these work should convenience features be expanded.
 - no required JSON project-data store
 - no required TOML configuration layer
 
-## Deferred / Development Decisions
+## Locked Implementation Decisions (Milestones 1–4)
 
-- exact Firefox extension architecture
-- exact Manifest version/capabilities
-- exact ChatGPT conversation acquisition method
-- exact Firefox file-access mechanism
-- exact checkpoint mechanism
-- exact proposal serialization
-- exact Markdown parser
-- exact diff library
-- exact UI implementation
-- exact backup filename/layout
-- whether stable block IDs are needed
-- exact hydration interaction
-- exact handling of ChatGPT UI changes
+- **Extension Framework**: Firefox Desktop Manifest V3 (strict minimum Firefox 109.0, Gecko ID: `local-ai-project-context-manager@local.dev`).
+- **Frontend Stack**: Plain modern JavaScript (ES6+), HTML5, and CSS3 without build tools, TypeScript, or frontend frameworks.
+- **Native Host Transport**: Node.js stdio with 32-bit little-endian binary length framing (`host/index.js` + `host.bat` with `@echo off` registered in Windows Registry).
+- **Master Location**: Option C (explicit user-selected local Markdown Master path saved in `browser.storage.local`).
+- **Master Safety Limits**: Strictly enforced `.md` file extension and 1MB (1,048,576 bytes) file size cap with `FILE_TOO_LARGE` rejection.
+- **Conversation Acquisition**: Option A (in-browser DOM extraction via `content/extractor.js` without external API keys).
+- **Markdown Normalization**: Structured normalization preserving headings, code blocks with language tags, lists, blockquotes, and bold/italics while stripping UI noise and copy widgets.
+- **Transport Representation**: In-memory transient array `[ { role, content } ]` without intermediate database persistence.
+- **Target Tab Resolution**: Strict 4-rule multi-tab resolution (`lastFocusedWindow`, direct active-tab focus, in-place dropdown for non-active focus, `[NO_CHATGPT_TAB]` error).
+- **Zero-F5 Reload Fallback**: Top-level script evaluation returning direct extraction results from `browser.scripting.executeScript()` without global variable dependencies.
+- **Hybrid Reconciliation Architecture**: Deterministic input preparation (normalization, bounded payload generation) combined with AI semantic reasoning for candidate change identification (Compress-and-Replace).
+- **Pluggable AI Provider Abstraction Boundary**: Isolated `AIProvider` base contract and test `MockAIProvider` preventing hard-coding to any specific vendor or model.
+- **Strict Read-Only Master in M4**: Proposals are generated and reviewed in transient memory (`reviewState: 'accepted' | 'rejected' | 'pending'`); the physical Master file on disk remains strictly read-only throughout M4.
+- **Candidate Change Operations**: Structured candidate operations `ADD`, `MODIFY`, `REMOVE` with target section, current content, proposed content, rationale, and evidence quote.
 
-These should be resolved during development only where necessary.
+## Deferred / Next Milestone Decisions
+
+- exact visual diff/review UI and proposal serialization (Milestone 5)
+- exact backup filename/layout and `master.write` safe-write implementation (Milestone 6)
+- exact new-chat context hydration mechanism (Milestone 7)
+- checkpoint persistence and incremental turn slicing (deferred beyond M4)
+- SHA-256 stale proposal protection (Milestone 5/6)
+- whether stable block IDs are needed (evaluated during reconciliation)
+- exact handling of future ChatGPT UI layout changes
 
 ---
 

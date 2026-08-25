@@ -1,6 +1,6 @@
 /**
  * Local AI Project Context Manager - Popup Controller
- * Milestone 3: Current Open ChatGPT Conversation Acquisition (Updated)
+ * Milestone 4: Hybrid Reconciliation & In-Memory Proposal Review
  */
 
 'use strict';
@@ -8,6 +8,18 @@
 const HOST_NAME = 'local_ai_context_manager';
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // Milestone 4: Master Reconciliation Elements
+  const btnReconcile = document.getElementById('btn-reconcile');
+  const reconcileStatusDot = document.getElementById('reconcile-status-dot');
+  const reconcileStatusText = document.getElementById('reconcile-status-text');
+  const reconcileNoChangeBox = document.getElementById('reconcile-no-change-box');
+  const reconcileNoChangeDesc = document.getElementById('reconcile-no-change-desc');
+  const reconcileProposalsBox = document.getElementById('reconcile-proposals-box');
+  const reconcileSummaryText = document.getElementById('reconcile-summary-text');
+  const reconcileProposalsList = document.getElementById('reconcile-proposals-list');
+  const reconcileErrorBox = document.getElementById('reconcile-error-box');
+  const reconcileErrorText = document.getElementById('reconcile-error-text');
+
   // Milestone 3: Conversation Acquisition Elements
   const btnReadChat = document.getElementById('btn-read-chat');
   const chatStatusDot = document.getElementById('chat-status-dot');
@@ -48,7 +60,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   const pingResultsBox = document.getElementById('ping-results-box');
   const pingResLog = document.getElementById('ping-res-log');
 
+  // In-Memory State Cache
+  let cachedMasterContent = null;
+  let cachedConversationMessages = null;
+  let reconciliationEngine = null;
+
+  // Initialize Hybrid Reconciliation Engine with default provider
+  if (window.LocalAIReconciler && window.LocalAIProviderBoundary) {
+    const defaultProvider = new window.LocalAIProviderBoundary.MockAIProvider();
+    reconciliationEngine = new window.LocalAIReconciler.ReconciliationEngine(defaultProvider);
+  }
+
   // Helper: Status Indicator Updaters
+  function setReconcileStatus(state, label) {
+    reconcileStatusDot.className = 'dot';
+    if (state === 'idle') reconcileStatusDot.classList.add('dot-idle');
+    else if (state === 'loading') reconcileStatusDot.classList.add('dot-loading');
+    else if (state === 'success') reconcileStatusDot.classList.add('dot-success');
+    else if (state === 'error') reconcileStatusDot.classList.add('dot-error');
+    reconcileStatusText.textContent = label;
+  }
+
   function setChatStatus(state, label) {
     chatStatusDot.className = 'dot';
     if (state === 'idle') chatStatusDot.classList.add('dot-idle');
@@ -89,6 +121,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   masterPathInput.addEventListener('input', () => {
     const currentPath = masterPathInput.value.trim();
+    cachedMasterContent = null;
     browser.storage.local.set({ selectedMasterPath: currentPath }).catch(() => {});
     if (currentPath === '') {
       setMasterStatus('idle', 'No Master Selected');
@@ -122,7 +155,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       t.url && (t.url.startsWith('https://chatgpt.com') || t.url.startsWith('https://chat.openai.com'))
     );
 
-    // Scenario A: 0 ChatGPT tabs open
     if (chatgptTabs.length === 0) {
       userSelectedTabId = null;
       const activeUrl = activeTab?.url || 'unknown';
@@ -142,7 +174,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       activeTab.url.startsWith('https://chat.openai.com')
     );
 
-    // Scenario B: Active tab is a supported ChatGPT tab -> use active tab directly
     if (isActiveChatGPT) {
       userSelectedTabId = activeTab.id;
       chatTabSelectGroup.classList.add('hidden');
@@ -152,7 +183,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       return { targetTab: activeTab };
     }
 
-    // Scenario C: Active tab is not ChatGPT, but exactly 1 ChatGPT tab exists -> use it directly
     if (chatgptTabs.length === 1) {
       const target = chatgptTabs[0];
       userSelectedTabId = target.id;
@@ -163,10 +193,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       return { targetTab: target };
     }
 
-    // Scenario D: Active tab is not ChatGPT, and 2+ ChatGPT tabs exist -> show selection UI
     chatTabSelectGroup.classList.remove('hidden');
 
-    // Populate dropdown options preserving user selection
     const existingOptions = Array.from(chatTabSelect.options).map(o => parseInt(o.value, 10));
     const currentTabIds = chatgptTabs.map(t => t.id);
     const optionsMatch = existingOptions.length === currentTabIds.length && 
@@ -191,7 +219,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // Determine currently selected tab ID
     const selectVal = parseInt(chatTabSelect.value, 10);
     if (!isNaN(selectVal)) {
       userSelectedTabId = selectVal;
@@ -207,7 +234,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     return { targetTab: selectedTab };
   }
 
-  // Update target display when user switches dropdown selection
   chatTabSelect.addEventListener('change', () => {
     const val = parseInt(chatTabSelect.value, 10);
     if (!isNaN(val)) {
@@ -216,16 +242,296 @@ document.addEventListener('DOMContentLoaded', async () => {
     resolveTargetTab().catch(() => {});
   });
 
-  // Check and report initial tab target state on popup load
   try {
     await resolveTargetTab();
   } catch (e) {
     console.warn('Initial tab target query failed:', e);
   }
 
+  // --- Helper: Read Master from Native Host ---
+  async function loadMasterFile() {
+    const targetPath = masterPathInput.value.trim();
+    if (!targetPath) {
+      throw new Error('Please specify a local Markdown Master file path first.');
+    }
+
+    setMasterStatus('loading', 'Reading Master...');
+    const startTime = performance.now();
+
+    const response = await browser.runtime.sendNativeMessage(HOST_NAME, {
+      action: 'master.read',
+      path: targetPath
+    });
+
+    const elapsedMs = Math.round(performance.now() - startTime);
+
+    if (response && response.status === 'ok' && response.action === 'master.read') {
+      cachedMasterContent = response.content;
+      setMasterStatus('success', 'Master Loaded');
+      metaFilename.textContent = response.target.name;
+      metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
+      metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
+      metaLatency.textContent = `${elapsedMs} ms`;
+      masterMetaBox.classList.remove('hidden');
+      masterContentPreview.textContent = response.content;
+      masterContentBox.classList.remove('hidden');
+      masterErrorBox.classList.add('hidden');
+      return response.content;
+    } else {
+      setMasterStatus('error', response.code || 'Read Error');
+      masterErrorBox.classList.remove('hidden');
+      masterErrorText.textContent = `[${response.code || 'ERROR'}] ${response.error || 'Failed to read Master file'}`;
+      throw new Error(response.error || 'Failed to read Master file');
+    }
+  }
+
+  // --- Helper: Extract Conversation from ChatGPT Tab ---
+  async function extractConversationFromTab() {
+    setChatStatus('loading', 'Resolving Tab...');
+    const resolution = await resolveTargetTab();
+
+    if (!resolution.targetTab) {
+      setChatStatus('error', 'No ChatGPT Tab');
+      chatErrorBox.classList.remove('hidden');
+      chatErrorText.textContent = resolution.error;
+      throw new Error(resolution.error);
+    }
+
+    const targetTab = resolution.targetTab;
+    setChatStatus('loading', 'Extracting...');
+
+    let response = null;
+    try {
+      response = await browser.tabs.sendMessage(targetTab.id, {
+        action: 'extract_chatgpt_conversation'
+      });
+    } catch (msgErr) {
+      console.warn('Direct tabs.sendMessage failed, executing fallback injection:', msgErr.message);
+      try {
+        const execResults = await browser.scripting.executeScript({
+          target: { tabId: targetTab.id },
+          files: ['content/extractor.js']
+        });
+        if (execResults && execResults[0] && execResults[0].result && execResults[0].result.success) {
+          response = execResults[0].result;
+        } else {
+          response = await browser.tabs.sendMessage(targetTab.id, {
+            action: 'extract_chatgpt_conversation'
+          });
+        }
+      } catch (injectErr) {
+        throw new Error(`Content script communication failed: ${injectErr.message || injectErr}`);
+      }
+    }
+
+    if (!response || !response.success) {
+      const errCode = response ? response.code : 'EXTRACTION_FAILED';
+      const errMsg = response ? response.error : 'No response from content extractor';
+      setChatStatus('error', errCode);
+      chatErrorBox.classList.remove('hidden');
+      chatErrorText.textContent = `[${errCode}] ${errMsg}\n\nTarget URL: ${targetTab.url}`;
+      throw new Error(errMsg);
+    }
+
+    statTotal.textContent = response.stats.total;
+    statUser.textContent = response.stats.user;
+    statAssistant.textContent = response.stats.assistant;
+    chatStatsBox.classList.remove('hidden');
+
+    chatMessagesList.innerHTML = '';
+    for (const msg of response.messages) {
+      const itemEl = document.createElement('div');
+      itemEl.className = `message-item message-${msg.role}`;
+
+      const roleHeader = document.createElement('div');
+      roleHeader.className = 'message-role';
+      roleHeader.textContent = msg.role === 'user' ? 'USER' : 'ASSISTANT';
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'message-text';
+      contentEl.textContent = msg.content;
+
+      itemEl.appendChild(roleHeader);
+      itemEl.appendChild(contentEl);
+      chatMessagesList.appendChild(itemEl);
+    }
+
+    chatTranscriptBox.classList.remove('hidden');
+    setChatStatus('success', `Extracted (${response.stats.total} msgs)`);
+    cachedConversationMessages = response.messages;
+    return response.messages;
+  }
+
+  // --- Milestone 4: Master Reconciliation Action ---
+  btnReconcile.addEventListener('click', async () => {
+    setReconcileStatus('loading', 'Reconciling...');
+    btnReconcile.disabled = true;
+    reconcileErrorBox.classList.add('hidden');
+    reconcileNoChangeBox.classList.add('hidden');
+    reconcileProposalsBox.classList.add('hidden');
+    reconcileProposalsList.innerHTML = '';
+
+    try {
+      // 1. Ensure Master is loaded
+      let masterText = cachedMasterContent;
+      if (!masterText) {
+        masterText = await loadMasterFile();
+      }
+
+      // 2. Ensure Conversation is extracted
+      let conversationTurns = cachedConversationMessages;
+      if (!conversationTurns || conversationTurns.length === 0) {
+        conversationTurns = await extractConversationFromTab();
+      }
+
+      if (!reconciliationEngine) {
+        const defaultProvider = new window.LocalAIProviderBoundary.MockAIProvider();
+        reconciliationEngine = new window.LocalAIReconciler.ReconciliationEngine(defaultProvider);
+      }
+
+      // 3. Execute Semantic Reconciliation
+      const result = await reconciliationEngine.reconcile({
+        masterText: masterText,
+        conversationTurns: conversationTurns
+      });
+
+      // 4. Render Reconciliation Results
+      if (result.noChangeRequired || result.proposals.length === 0) {
+        setReconcileStatus('success', 'No Update Required');
+        reconcileNoChangeBox.classList.remove('hidden');
+        if (result.summary) {
+          reconcileNoChangeDesc.textContent = result.summary;
+        }
+      } else {
+        setReconcileStatus('success', `${result.proposals.length} Proposed`);
+        reconcileSummaryText.textContent = result.summary || `Proposed ${result.proposals.length} change(s):`;
+        reconcileProposalsList.innerHTML = '';
+
+        for (const prop of result.proposals) {
+          const card = document.createElement('div');
+          card.className = 'proposal-card';
+          card.dataset.id = prop.id;
+
+          // Header: Target Section & Operation Badge
+          const headerEl = document.createElement('div');
+          headerEl.className = 'proposal-card-header';
+
+          const sectionTitle = document.createElement('span');
+          sectionTitle.className = 'proposal-section-name';
+          sectionTitle.textContent = prop.targetSection;
+
+          const opBadge = document.createElement('span');
+          const opClass = prop.operation === 'ADD' ? 'badge-op-add' :
+                          prop.operation === 'REMOVE' ? 'badge-op-remove' : 'badge-op-modify';
+          opBadge.className = `badge-op ${opClass}`;
+          opBadge.textContent = prop.operation;
+
+          headerEl.appendChild(sectionTitle);
+          headerEl.appendChild(opBadge);
+          card.appendChild(headerEl);
+
+          // Diff / Comparison Box
+          const diffBox = document.createElement('div');
+          diffBox.className = 'diff-box';
+
+          if (prop.currentContent) {
+            const currentPane = document.createElement('div');
+            currentPane.className = 'diff-pane diff-pane-current';
+            const curLabel = document.createElement('span');
+            curLabel.className = 'diff-pane-label';
+            curLabel.textContent = 'CURRENT';
+            const curContent = document.createElement('div');
+            curContent.className = 'diff-pane-content';
+            curContent.textContent = prop.currentContent;
+            currentPane.appendChild(curLabel);
+            currentPane.appendChild(curContent);
+            diffBox.appendChild(currentPane);
+          }
+
+          if (prop.proposedContent) {
+            const proposedPane = document.createElement('div');
+            proposedPane.className = 'diff-pane diff-pane-proposed';
+            const propLabel = document.createElement('span');
+            propLabel.className = 'diff-pane-label';
+            propLabel.textContent = prop.operation === 'ADD' ? 'PROPOSED ADDITION' : 'PROPOSED';
+            const propContent = document.createElement('div');
+            propContent.className = 'diff-pane-content';
+            propContent.textContent = prop.proposedContent;
+            proposedPane.appendChild(propLabel);
+            proposedPane.appendChild(propContent);
+            diffBox.appendChild(proposedPane);
+          }
+
+          card.appendChild(diffBox);
+
+          // Meta: Reason & Evidence
+          const metaBox = document.createElement('div');
+          metaBox.className = 'proposal-meta';
+
+          if (prop.reason) {
+            const reasonEl = document.createElement('div');
+            reasonEl.className = 'proposal-reason';
+            reasonEl.innerHTML = `<strong>Reason:</strong> ${prop.reason}`;
+            metaBox.appendChild(reasonEl);
+          }
+
+          if (prop.evidence) {
+            const evidenceEl = document.createElement('div');
+            evidenceEl.className = 'proposal-evidence';
+            evidenceEl.textContent = `Evidence: "${prop.evidence}"`;
+            metaBox.appendChild(evidenceEl);
+          }
+
+          card.appendChild(metaBox);
+
+          // Action Buttons: In-Memory Accept & Reject
+          const actionsBox = document.createElement('div');
+          actionsBox.className = 'proposal-actions';
+
+          const btnAccept = document.createElement('button');
+          btnAccept.className = 'btn-action btn-accept';
+          btnAccept.textContent = 'Accept';
+
+          const btnReject = document.createElement('button');
+          btnReject.className = 'btn-action btn-reject';
+          btnReject.textContent = 'Reject';
+
+          btnAccept.addEventListener('click', () => {
+            reconciliationEngine.setProposalReviewState(prop.id, 'accepted');
+            card.classList.remove('state-rejected');
+            card.classList.add('state-accepted');
+            btnAccept.classList.add('active');
+            btnReject.classList.remove('active');
+          });
+
+          btnReject.addEventListener('click', () => {
+            reconciliationEngine.setProposalReviewState(prop.id, 'rejected');
+            card.classList.remove('state-accepted');
+            card.classList.add('state-rejected');
+            btnReject.classList.add('active');
+            btnAccept.classList.remove('active');
+          });
+
+          actionsBox.appendChild(btnReject);
+          actionsBox.appendChild(btnAccept);
+          card.appendChild(actionsBox);
+
+          reconcileProposalsList.appendChild(card);
+        }
+
+        reconcileProposalsBox.classList.remove('hidden');
+      }
+    } catch (err) {
+      setReconcileStatus('error', 'Reconciliation Failed');
+      reconcileErrorBox.classList.remove('hidden');
+      reconcileErrorText.textContent = `Reconciliation error:\n${err.message || err}`;
+    } finally {
+      btnReconcile.disabled = false;
+    }
+  });
+
   // --- Milestone 3: Read Current ChatGPT Conversation Action ---
   btnReadChat.addEventListener('click', async () => {
-    setChatStatus('loading', 'Resolving Tab...');
     btnReadChat.disabled = true;
     chatErrorBox.classList.add('hidden');
     chatStatsBox.classList.add('hidden');
@@ -233,84 +539,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     chatMessagesList.innerHTML = '';
 
     try {
-      // 1. Resolve explicit target tab according to Multi-Tab Selection Rule
-      const resolution = await resolveTargetTab();
-
-      if (!resolution.targetTab) {
-        setChatStatus('error', 'No ChatGPT Tab');
-        chatErrorBox.classList.remove('hidden');
-        chatErrorText.textContent = resolution.error;
-        return;
-      }
-
-      const targetTab = resolution.targetTab;
-      setChatStatus('loading', 'Extracting...');
-
-      // 2. Direct Messaging with Content Script + Injection Fallback
-      let response = null;
-      try {
-        response = await browser.tabs.sendMessage(targetTab.id, {
-          action: 'extract_chatgpt_conversation'
-        });
-      } catch (msgErr) {
-        // Fallback: If tab was opened before extension was loaded/reloaded, inject content script once
-        console.warn('Direct tabs.sendMessage failed, executing fallback injection:', msgErr.message);
-        try {
-          const execResults = await browser.scripting.executeScript({
-            target: { tabId: targetTab.id },
-            files: ['content/extractor.js']
-          });
-          if (execResults && execResults[0] && execResults[0].result && execResults[0].result.success) {
-            response = execResults[0].result;
-          } else {
-            // Retry messaging after injection
-            response = await browser.tabs.sendMessage(targetTab.id, {
-              action: 'extract_chatgpt_conversation'
-            });
-          }
-        } catch (injectErr) {
-          throw new Error(`Content script communication failed: ${injectErr.message || injectErr}`);
-        }
-      }
-
-      if (!response || !response.success) {
-        const errCode = response ? response.code : 'EXTRACTION_FAILED';
-        const errMsg = response ? response.error : 'No response from content extractor';
-        setChatStatus('error', errCode);
-        chatErrorBox.classList.remove('hidden');
-        chatErrorText.textContent = `[${errCode}] ${errMsg}\n\nTarget URL: ${targetTab.url}`;
-        return;
-      }
-
-      // 3. Render Extraction Stats
-      statTotal.textContent = response.stats.total;
-      statUser.textContent = response.stats.user;
-      statAssistant.textContent = response.stats.assistant;
-      chatStatsBox.classList.remove('hidden');
-
-      // 4. Render Chronological Transcript
-      chatMessagesList.innerHTML = '';
-      for (const msg of response.messages) {
-        const itemEl = document.createElement('div');
-        itemEl.className = `message-item message-${msg.role}`;
-
-        const roleHeader = document.createElement('div');
-        roleHeader.className = 'message-role';
-        roleHeader.textContent = msg.role === 'user' ? 'USER' : 'ASSISTANT';
-
-        const contentEl = document.createElement('div');
-        contentEl.className = 'message-text';
-        contentEl.textContent = msg.content;
-
-        itemEl.appendChild(roleHeader);
-        itemEl.appendChild(contentEl);
-        chatMessagesList.appendChild(itemEl);
-      }
-
-      chatTranscriptBox.classList.remove('hidden');
-      setChatStatus('success', `Extracted (${response.stats.total} msgs)`);
+      await extractConversationFromTab();
     } catch (err) {
-      setChatStatus('error', 'Extraction Failed');
       chatErrorBox.classList.remove('hidden');
       chatErrorText.textContent = `Error during conversation extraction:\n${err.message || err}\n\nTip: If you recently reloaded the extension, please refresh (F5) the ChatGPT tab once so the content script can attach.`;
     } finally {
@@ -320,53 +550,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // --- Milestone 2: Read Project Master Action ---
   btnReadMaster.addEventListener('click', async () => {
-    const targetPath = masterPathInput.value.trim();
-
-    if (!targetPath) {
-      setMasterStatus('error', 'Path Missing');
-      masterErrorBox.classList.remove('hidden');
-      masterErrorText.textContent = 'Please enter a local file path to a Markdown (.md) Master file.';
-      masterMetaBox.classList.add('hidden');
-      masterContentBox.classList.add('hidden');
-      return;
-    }
-
-    setMasterStatus('loading', 'Reading Master...');
     btnReadMaster.disabled = true;
     masterErrorBox.classList.add('hidden');
     masterMetaBox.classList.add('hidden');
     masterContentBox.classList.add('hidden');
 
-    const startTime = performance.now();
-
     try {
-      const response = await browser.runtime.sendNativeMessage(HOST_NAME, {
-        action: 'master.read',
-        path: targetPath
-      });
-
-      const elapsedMs = Math.round(performance.now() - startTime);
-
-      if (response && response.status === 'ok' && response.action === 'master.read') {
-        setMasterStatus('success', 'Master Loaded');
-        metaFilename.textContent = response.target.name;
-        metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
-        metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
-        metaLatency.textContent = `${elapsedMs} ms`;
-        masterMetaBox.classList.remove('hidden');
-
-        masterContentPreview.textContent = response.content;
-        masterContentBox.classList.remove('hidden');
-      } else {
-        setMasterStatus('error', response.code || 'Read Error');
-        masterErrorBox.classList.remove('hidden');
-        masterErrorText.textContent = `[${response.code || 'ERROR'}] ${response.error || 'Failed to read Master file'}`;
-      }
+      await loadMasterFile();
     } catch (err) {
-      const elapsedMs = Math.round(performance.now() - startTime);
-      setMasterStatus('error', 'Host Error');
       masterErrorBox.classList.remove('hidden');
-      masterErrorText.textContent = `Failed to communicate with native host "${HOST_NAME}" (${elapsedMs} ms):\n${err.message || err}`;
+      masterErrorText.textContent = err.message || 'Failed to read Master file';
     } finally {
       btnReadMaster.disabled = false;
     }
@@ -384,7 +577,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const response = await browser.runtime.sendNativeMessage(HOST_NAME, {
         action: 'ping',
-        payload: { source: 'm3_popup_diagnostic', timestamp: Date.now() }
+        payload: { source: 'm4_popup_diagnostic', timestamp: Date.now() }
       });
       const elapsedMs = Math.round(performance.now() - startTime);
 
