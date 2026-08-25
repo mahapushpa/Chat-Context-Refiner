@@ -3,7 +3,7 @@
 ### Product, Architecture and Development Planning Baseline
 
 > **Status:** Phase 1 Authoritative Baseline (Development-Locked)  
-> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, 7, 8, 9, and 10.  
+> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 11.  
 > **Primary V1 form:** Firefox WebExtension (MV3) + Node.js Native Messaging Host for use with the current open ChatGPT conversation and local Markdown Project Master.
 
 ---
@@ -1192,7 +1192,7 @@ Only after these work should convenience features be expanded.
 - no required JSON project-data store
 - no required TOML configuration layer
 
-## Locked Implementation Decisions (Milestones 1–10)
+## Locked Implementation Decisions (Milestones 1–11)
 
 - **Extension Framework**: Firefox Desktop Manifest V3 (strict minimum Firefox 109.0, Gecko ID: `local-ai-project-context-manager@local.dev`).
 - **Frontend Stack**: Plain modern JavaScript (ES6+), HTML5, and CSS3 without build tools, TypeScript, or frontend frameworks.
@@ -1227,10 +1227,11 @@ Only after these work should convenience features be expanded.
 - **Update Protection Invariants (Milestone 9)**: Protected by `baseMasterHash` validation, previous-version backup (`.bak.1`), and atomic replacement.
 - **Deterministic Duplicate Heading Limitation (Milestone 9)**: Duplicate matching headings target the first occurrence. This is deterministic, but ambiguous custom Masters may require future review if such use becomes significant.
 - **Bounded Multi-Generation Backup Rotation (Milestone 10)**: Maintains exactly `.bak.1`, `.bak.2`, and `.bak.3` via descending copy rotation before atomic replacement. Legacy unnumbered `.bak` is treated as migration input only and is not maintained. Pre-write validation failures (stale hash, size cap) abort before rotating backups.
+- **ChatGPT UI/DOM Resilience & Streaming Protection (Milestone 11)**: Extractor implements multi-tier turn discovery (article/test IDs, data-message-author-role, semantic turn classes), multi-signal active streaming detection (rejecting in-flight extractions with `STREAMING_IN_PROGRESS` to prevent truncated turns), narrow evidence-based thought block filtering, and exact sequential turn preservation without arbitrary deduplication.
 
 ## Deferred / Next Milestone Decisions
 
-- exact handling of future ChatGPT UI layout changes
+- *(All Phase 1 deferred decisions have been formally investigated, resolved, and development-locked through Milestones 1–11).*
 
 ---
 
