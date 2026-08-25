@@ -1,6 +1,6 @@
 /**
  * Local AI Project Context Manager - Popup Controller
- * Milestone 6: Safe Master Creation, Read, Atomic Write, & Native Dialogs
+ * Milestone 7: Context Hydration Engine (New AI Session Preparation)
  */
 
 'use strict';
@@ -8,6 +8,22 @@
 const HOST_NAME = 'local_ai_context_manager';
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // Milestone 7: Context Hydration Elements
+  const btnHydrate = document.getElementById('btn-hydrate');
+  const btnOpenChatGPT = document.getElementById('btn-open-chatgpt');
+  const hydrationStatusDot = document.getElementById('hydration-status-dot');
+  const hydrationStatusText = document.getElementById('hydration-status-text');
+  const hydrationSuccessBox = document.getElementById('hydration-success-box');
+  const hydrationSuccessDesc = document.getElementById('hydration-success-desc');
+  const hydrationStatChars = document.getElementById('hydration-stat-chars');
+  const hydrationStatWords = document.getElementById('hydration-stat-words');
+  const hydrationStatTokens = document.getElementById('hydration-stat-tokens');
+  const hydrationErrorBox = document.getElementById('hydration-error-box');
+  const hydrationErrorText = document.getElementById('hydration-error-text');
+  const hydrationPreviewDetails = document.getElementById('hydration-preview-details');
+  const hydrationPreviewText = document.getElementById('hydration-preview-text');
+  const btnCopyPreview = document.getElementById('btn-copy-preview');
+
   // Milestone 6 & 5 & 4: Master Reconciliation, Review & Write Elements
   const btnReconcile = document.getElementById('btn-reconcile');
   const reconcileStatusDot = document.getElementById('reconcile-status-dot');
@@ -118,6 +134,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     else if (state === 'success') pingStatusDot.classList.add('dot-success');
     else if (state === 'error') pingStatusDot.classList.add('dot-error');
     pingStatusText.textContent = label;
+  }
+
+  function setHydrationStatus(state, label) {
+    hydrationStatusDot.className = 'dot';
+    if (state === 'idle') hydrationStatusDot.classList.add('dot-idle');
+    else if (state === 'loading') hydrationStatusDot.classList.add('dot-loading');
+    else if (state === 'success') hydrationStatusDot.classList.add('dot-success');
+    else if (state === 'error') hydrationStatusDot.classList.add('dot-error');
+    hydrationStatusText.textContent = label;
   }
 
   // --- Helper: Read Master from Native Host ---
@@ -921,6 +946,122 @@ document.addEventListener('DOMContentLoaded', async () => {
       reconcileErrorText.textContent = `Reconciliation error:\n${err.message || err}`;
     } finally {
       btnReconcile.disabled = false;
+    }
+  });
+
+  // --- Milestone 7: Context Hydration (New Chat) Action ---
+  btnHydrate.addEventListener('click', async () => {
+    btnHydrate.disabled = true;
+    setHydrationStatus('loading', 'Reading Master from Disk...');
+    hydrationSuccessBox.classList.add('hidden');
+    hydrationErrorBox.classList.add('hidden');
+    hydrationPreviewDetails.classList.add('hidden');
+
+    try {
+      const targetPath = masterPathInput.value.trim();
+      if (!targetPath) {
+        setHydrationStatus('error', 'No Master Selected');
+        hydrationErrorBox.classList.remove('hidden');
+        hydrationErrorText.textContent = '[NO_MASTER_SELECTED] Please select or create a Project Master file first.';
+        return;
+      }
+
+      // Live disk read from Native Messaging Host (cached content is not authoritative for hydration)
+      const startTime = performance.now();
+      let response;
+      try {
+        response = await browser.runtime.sendNativeMessage(HOST_NAME, {
+          action: 'master.read',
+          path: targetPath
+        });
+      } catch (sendErr) {
+        setHydrationStatus('error', 'Host Error');
+        hydrationErrorBox.classList.remove('hidden');
+        hydrationErrorText.textContent = `Native Host Communication Error: ${sendErr.message || sendErr}`;
+        return;
+      }
+
+      const elapsedMs = Math.round(performance.now() - startTime);
+
+      if (response && response.status === 'ok' && response.action === 'master.read') {
+        // Update live cache and UI metadata to keep Master card synchronized
+        cachedMasterContent = response.content;
+        metaFilename.textContent = response.target.name;
+        metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
+        metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
+        if (metaFilehash) {
+          metaFilehash.textContent = response.target.hash ? `${response.target.hash.substring(0, 10)}...` : '--';
+          metaFilehash.title = response.target.hash || '';
+        }
+        metaLatency.textContent = `${elapsedMs} ms`;
+        masterContentPreview.textContent = response.content;
+        masterMetaBox.classList.remove('hidden');
+        masterContentBox.classList.remove('hidden');
+        masterNotFoundBox.classList.add('hidden');
+        masterErrorBox.classList.add('hidden');
+        setMasterStatus('success', 'Master Loaded');
+
+        // Deterministic hydration packaging via Hydration Engine
+        const hydrationRes = window.LocalAIHydrationEngine.formatHydrationPayload(response.content, {
+          filename: response.target.name,
+          path: targetPath
+        });
+
+        // Copy formatted context to system clipboard
+        await navigator.clipboard.writeText(hydrationRes.formattedContext);
+
+        // Update Informational stats (informational only; do not restrict hydration)
+        hydrationStatChars.textContent = hydrationRes.stats.charCount.toLocaleString();
+        hydrationStatWords.textContent = hydrationRes.stats.wordCount.toLocaleString();
+        hydrationStatTokens.textContent = `~${hydrationRes.stats.estimatedTokens.toLocaleString()}`;
+
+        // Populate read-only preview textarea
+        hydrationPreviewText.value = hydrationRes.formattedContext;
+
+        hydrationSuccessBox.classList.remove('hidden');
+        hydrationPreviewDetails.classList.remove('hidden');
+        setHydrationStatus('success', `Copied (~${hydrationRes.stats.estimatedTokens.toLocaleString()} tokens)`);
+      } else {
+        // Reuse existing Native Host error handling
+        const errCode = response?.code || 'READ_ERROR';
+        const errMsg = response?.error || 'Failed to read Master file from disk';
+        setHydrationStatus('error', errCode);
+        hydrationErrorBox.classList.remove('hidden');
+        hydrationErrorText.textContent = `[${errCode}] ${errMsg}`;
+
+        if (errCode === 'FILE_NOT_FOUND') {
+          masterNotFoundBox.classList.remove('hidden');
+        }
+      }
+    } catch (err) {
+      setHydrationStatus('error', 'Hydration Failed');
+      hydrationErrorBox.classList.remove('hidden');
+      hydrationErrorText.textContent = `Hydration error:\n${err.message || err}`;
+    } finally {
+      btnHydrate.disabled = false;
+    }
+  });
+
+  // --- Milestone 7: Convenience Shortcut - Open New ChatGPT Tab ---
+  btnOpenChatGPT.addEventListener('click', () => {
+    browser.tabs.create({ url: 'https://chatgpt.com/' });
+  });
+
+  // --- Milestone 7: Copy From Read-Only Preview ---
+  btnCopyPreview.addEventListener('click', async () => {
+    const textToCopy = hydrationPreviewText.value;
+    if (!textToCopy) return;
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      const btnText = btnCopyPreview.querySelector('.btn-text');
+      const originalText = btnText.textContent;
+      btnText.textContent = '✓ Copied!';
+      setTimeout(() => {
+        btnText.textContent = originalText;
+      }, 1500);
+    } catch (err) {
+      console.warn('Clipboard write failed:', err);
     }
   });
 
