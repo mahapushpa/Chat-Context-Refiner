@@ -3,7 +3,7 @@
 ### Product, Architecture and Development Planning Baseline
 
 > **Status:** Phase 1 Authoritative Baseline (Development-Locked)  
-> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, 7, and 8.  
+> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, 7, 8, and 9.  
 > **Primary V1 form:** Firefox WebExtension (MV3) + Node.js Native Messaging Host for use with the current open ChatGPT conversation and local Markdown Project Master.
 
 ---
@@ -1083,12 +1083,12 @@ Firefox WebExtension (MV3)
 │     ├── UI noise stripping (copy widgets, SVGs, action bars)
 │     └── Direct Promise-based messaging listener (runtime.onMessage)
 │
-├── Reconciliation Engine (reconciliation/) [M4, M5, M6, M8]
+├── Reconciliation Engine (reconciliation/) [M4, M5, M6, M8, M9]
 │     ├── Deterministic Preparation (preparation.js: bounded payload, turn index offsetting)
 │     ├── Checkpoint Manager (checkpoint-manager.js: root & anchor signatures, incremental slicing, fast-path) [M8]
 │     ├── AI Provider Abstraction Boundary (provider-boundary.js: AIProvider contract, GenericAPIProvider, GeminiAPIProvider, MockAIProvider)
 │     ├── Semantic Reconciler (reconciler.js: Compress-and-Replace, SHA-256 base hashing, stale validation, persistence, range tracking)
-│     └── Deterministic Assembler (assembler.js: section-targeted Markdown patching, 1MB size safety)
+│     └── Deterministic Assembler (assembler.js: heading-path targeting, boundary resolution, section-targeted patching, 1MB safety) [M6, M9]
 │
 ├── Context Hydration Engine (hydration/hydration-engine.js) [M7]
 │     ├── Live disk read via native host (master.read)
@@ -1192,7 +1192,7 @@ Only after these work should convenience features be expanded.
 - no required JSON project-data store
 - no required TOML configuration layer
 
-## Locked Implementation Decisions (Milestones 1–8)
+## Locked Implementation Decisions (Milestones 1–9)
 
 - **Extension Framework**: Firefox Desktop Manifest V3 (strict minimum Firefox 109.0, Gecko ID: `local-ai-project-context-manager@local.dev`).
 - **Frontend Stack**: Plain modern JavaScript (ES6+), HTML5, and CSS3 without build tools, TypeScript, or frontend frameworks.
@@ -1223,11 +1223,13 @@ Only after these work should convenience features be expanded.
 - **Strict Checkpoint Advancement Rules (Milestone 8)**: Checkpoint advances only after successful atomic Master commit (`master.write`) or after `noChangeRequired` when the complete supplied range was verified fully evaluated (`evaluatedFully: true`). Rejection, stale proposals, or failed writes retain the prior checkpoint.
 - **Zero-New-Turns Fast-Path (Milestone 8)**: When an unchanged conversation is evaluated against an up-to-date checkpoint, the engine detects 0 new turns and reports up to date immediately without invoking AI provider APIs.
 - **Manual Full Scan Fallback (Milestone 8)**: Provides an explicit `Full Scan` action allowing the user to bypass the checkpoint on demand.
+- **Pure Markdown Heading-Path Targeting (Milestone 9)**: Preserves pure Markdown without synthetic HTML comments or proprietary block IDs. Section targets are resolved via normalized heading names (`normalizeHeadingName`) with substring fallback and EOF append for non-existent sections.
+- **Update Protection Invariants (Milestone 9)**: Protected by `baseMasterHash` validation, previous-version backup (`.bak`), and atomic replacement.
+- **Deterministic Duplicate Heading Limitation (Milestone 9)**: Duplicate matching headings target the first occurrence. This is deterministic, but ambiguous custom Masters may require future review if such use becomes significant.
 
 ## Deferred / Next Milestone Decisions
 
 - multi-generation backup rotation (`.bak.1`, `.bak.2`)
-- whether stable block IDs are needed (evaluated during reconciliation)
 - exact handling of future ChatGPT UI layout changes
 
 ---
