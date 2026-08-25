@@ -3,7 +3,7 @@
 ### Product, Architecture and Development Planning Baseline
 
 > **Status:** Phase 1 Authoritative Baseline (Development-Locked)  
-> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, and 7.  
+> **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, 7, and 8.  
 > **Primary V1 form:** Firefox WebExtension (MV3) + Node.js Native Messaging Host for use with the current open ChatGPT conversation and local Markdown Project Master.
 
 ---
@@ -1083,10 +1083,11 @@ Firefox WebExtension (MV3)
 │     ├── UI noise stripping (copy widgets, SVGs, action bars)
 │     └── Direct Promise-based messaging listener (runtime.onMessage)
 │
-├── Reconciliation Engine (reconciliation/) [M4, M5, M6]
-│     ├── Deterministic Preparation (preparation.js: bounded payload, normalization)
+├── Reconciliation Engine (reconciliation/) [M4, M5, M6, M8]
+│     ├── Deterministic Preparation (preparation.js: bounded payload, turn index offsetting)
+│     ├── Checkpoint Manager (checkpoint-manager.js: root & anchor signatures, incremental slicing, fast-path) [M8]
 │     ├── AI Provider Abstraction Boundary (provider-boundary.js: AIProvider contract, GenericAPIProvider, GeminiAPIProvider, MockAIProvider)
-│     ├── Semantic Reconciler (reconciler.js: Compress-and-Replace, SHA-256 base hashing, stale validation, persistence)
+│     ├── Semantic Reconciler (reconciler.js: Compress-and-Replace, SHA-256 base hashing, stale validation, persistence, range tracking)
 │     └── Deterministic Assembler (assembler.js: section-targeted Markdown patching, 1MB size safety)
 │
 ├── Context Hydration Engine (hydration/hydration-engine.js) [M7]
@@ -1100,7 +1101,7 @@ Firefox WebExtension (MV3)
 │     ├── Multi-Tab Resolution Engine (lastFocusedWindow, in-place dropdown)
 │     ├── Master Path Selector & Persistence (browser.storage.local)
 │     ├── Master Creation & Lifecycle Controls (Create Standard Master, Apply Accepted Changes)
-│     ├── Master Reconciliation & Review View (Accept/Reject, Stale Warning, Backup Confirmation)
+│     ├── Master Reconciliation & Review View (Accept/Reject, Stale Warning, Incremental Slice Badge, Full Scan Override, Backup Confirmation)
 │     ├── Context Hydration Controls (Copy Context for New Chat, Read-Only Preview, Open New AI Chat Shortcut)
 │     ├── Chronological Transcript & Extraction Stats Viewer
 │     └── Native Host Diagnostics (Ping / Latency / Stdio Verification)
@@ -1191,7 +1192,7 @@ Only after these work should convenience features be expanded.
 - no required JSON project-data store
 - no required TOML configuration layer
 
-## Locked Implementation Decisions (Milestones 1–7)
+## Locked Implementation Decisions (Milestones 1–8)
 
 - **Extension Framework**: Firefox Desktop Manifest V3 (strict minimum Firefox 109.0, Gecko ID: `local-ai-project-context-manager@local.dev`).
 - **Frontend Stack**: Plain modern JavaScript (ES6+), HTML5, and CSS3 without build tools, TypeScript, or frontend frameworks.
@@ -1216,10 +1217,15 @@ Only after these work should convenience features be expanded.
 - **Prompt-Safe Context Framing (Milestone 7)**: Framed with a clean, transparent Markdown header (`# Local Project Context: <Title>`) without artificial conversational prompt instructions or false system-injection claims.
 - **Read-Only Context Preview & User-Controlled Clipboard Delivery (Milestone 7)**: Delivers packaged context directly to the clipboard (`navigator.clipboard.writeText`) alongside a strictly read-only preview container. Convenience button opens `https://chatgpt.com/` without autonomous DOM injection, simulated typing, or automated message submission.
 - **Informational Metric Calculation (Milestone 7)**: Computes and displays character count, word count, and estimated tokens for user inspection without imposing artificial limits or blocking hydration.
+- **Conversation Identity via Root Turn Signature (Milestone 8)**: Checkpoints verify conversation identity using turn 0 role and content hash (`rootSignature`), avoiding fragile dependence on mutable page URLs.
+- **Anchor Candidate Verification (Milestone 8)**: Candidate turn index is treated only as a candidate position; role and SHA-256 content hash (`lastTurnSignature`) must match before incremental slicing is allowed.
+- **Safe Fallback to Full Reconciliation (Milestone 8)**: Any divergence in earlier turns, conversation truncation, or mismatched root signature automatically falls back to full reconciliation without guessing.
+- **Strict Checkpoint Advancement Rules (Milestone 8)**: Checkpoint advances only after successful atomic Master commit (`master.write`) or after `noChangeRequired` when the complete supplied range was verified fully evaluated (`evaluatedFully: true`). Rejection, stale proposals, or failed writes retain the prior checkpoint.
+- **Zero-New-Turns Fast-Path (Milestone 8)**: When an unchanged conversation is evaluated against an up-to-date checkpoint, the engine detects 0 new turns and reports up to date immediately without invoking AI provider APIs.
+- **Manual Full Scan Fallback (Milestone 8)**: Provides an explicit `Full Scan` action allowing the user to bypass the checkpoint on demand.
 
 ## Deferred / Next Milestone Decisions
 
-- checkpoint persistence and incremental turn slicing (deferred beyond Phase 1 MVP)
 - multi-generation backup rotation (`.bak.1`, `.bak.2`)
 - whether stable block IDs are needed (evaluated during reconciliation)
 - exact handling of future ChatGPT UI layout changes
