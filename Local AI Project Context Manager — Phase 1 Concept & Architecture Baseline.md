@@ -1,6 +1,9 @@
 # Local AI Project Context Manager
 ## Phase 1 — Concept & Architecture Baseline
-### Consolidated Draft
+### Consolidated Draft (Historical Conceptual Baseline)
+
+> **Document Status:** Historical Concept Draft (Pre-Implementation)  
+> **Authoritative Phase 1 Baseline:** See [`Local AI Project Context Manager — Phase 1 Master Baseline.md`](./Local%20AI%20Project%20Context%20Manager%20%E2%80%94%20Phase%201%20Master%20Baseline.md) for the development-locked baseline reflecting locked decisions across Milestones 1–11.
 
 ---
 
