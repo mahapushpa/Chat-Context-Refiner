@@ -1101,7 +1101,7 @@ Firefox WebExtension (MV3)
 │     ├── Master Path Selector & Persistence (browser.storage.local)
 │     ├── Master Creation & Lifecycle Controls (Create Standard Master, Apply Accepted Changes)
 │     ├── Master Reconciliation & Review View (Accept/Reject, Stale Warning, Backup Confirmation)
-│     ├── Context Hydration Controls (Copy Context for New Chat, Read-Only Preview, Open ChatGPT Shortcut)
+│     ├── Context Hydration Controls (Copy Context for New Chat, Read-Only Preview, Open New AI Chat Shortcut)
 │     ├── Chronological Transcript & Extraction Stats Viewer
 │     └── Native Host Diagnostics (Ping / Latency / Stdio Verification)
 │
