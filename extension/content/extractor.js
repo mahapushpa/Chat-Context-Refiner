@@ -38,6 +38,14 @@
         return '';
       }
 
+      // Filter narrow evidence-based internal thought blocks
+      if (
+        node.getAttribute('data-testid') === 'thought-block' ||
+        (node.classList && (node.classList.contains('thought-content') || node.classList.contains('thought-container')))
+      ) {
+        return '';
+      }
+
       // 2. Handle Code Blocks (<pre>)
       if (tag === 'pre') {
         const codeEl = node.querySelector('code');
@@ -175,6 +183,24 @@
       };
     }
 
+    // Streaming Protection: Check multi-signal streaming indicators before extraction
+    const isStreaming = Boolean(
+      docRoot.querySelector('.result-streaming') ||
+      docRoot.querySelector('[data-testid="stop-button"]') ||
+      docRoot.querySelector('button[aria-label*="Stop generating" i]') ||
+      docRoot.querySelector('button[aria-label*="Stop" i]') ||
+      docRoot.querySelector('.streaming') ||
+      docRoot.querySelector('[data-testid="streaming-cursor"]')
+    );
+
+    if (isStreaming) {
+      return {
+        success: false,
+        code: 'STREAMING_IN_PROGRESS',
+        error: 'ChatGPT is currently generating a response. Please wait until generation completes before extracting.'
+      };
+    }
+
     const messages = [];
 
     // Strategy 1: Find turn containers via article or data-testid="conversation-turn-..."
@@ -185,6 +211,14 @@
       const roleElements = Array.from(docRoot.querySelectorAll('[data-message-author-role]'));
       if (roleElements.length > 0) {
         turns = roleElements;
+      }
+    }
+
+    if (turns.length === 0) {
+      // Strategy 3: Fallback to semantic message turn classes or generic message containers
+      const semanticTurns = Array.from(docRoot.querySelectorAll('.agent-turn, .user-turn, [data-testid="message"]'));
+      if (semanticTurns.length > 0) {
+        turns = semanticTurns;
       }
     }
 
@@ -208,9 +242,9 @@
         role = authorRoleAttr.toLowerCase() === 'user' ? 'user' : 'assistant';
       } else {
         // Semantic fallback: presence of markdown/prose vs user message container
-        if (turn.querySelector('.markdown, .prose') || turn.classList.contains('markdown') || turn.classList.contains('prose')) {
+        if (turn.querySelector('.markdown, .prose') || turn.classList.contains('markdown') || turn.classList.contains('prose') || turn.classList.contains('agent-turn')) {
           role = 'assistant';
-        } else if (turn.querySelector('[data-message-id]') || turn.querySelector('.whitespace-pre-wrap')) {
+        } else if (turn.querySelector('[data-message-id]') || turn.querySelector('.whitespace-pre-wrap') || turn.classList.contains('user-turn')) {
           role = 'user';
         } else {
           // Default based on turn position / structure if unknown
@@ -234,14 +268,11 @@
       const cleanContent = cleanMarkdown(rawMarkdown);
 
       if (cleanContent.length > 0) {
-        // Guard against duplicate consecutive messages
-        const lastMsg = messages[messages.length - 1];
-        if (!lastMsg || lastMsg.role !== role || lastMsg.content !== cleanContent) {
-          messages.push({
-            role: role,
-            content: cleanContent
-          });
-        }
+        // Extract every valid turn as-is (no automatic consecutive deduplication)
+        messages.push({
+          role: role,
+          content: cleanContent
+        });
       }
     }
 

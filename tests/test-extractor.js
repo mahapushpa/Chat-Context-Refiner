@@ -269,8 +269,8 @@ function runTests() {
   assert.strictEqual(resultEmpty.code, 'NO_MESSAGES_FOUND');
   console.log('[PASS 3] Empty document controlled error verified!\n');
 
-  // Test 4: Deduplication of Consecutive Identical Messages
-  console.log('[TEST 4] Testing Deduplication Invariant...');
+  // Test 4: Preservation of Consecutive Turns (No Automatic Deduplication)
+  console.log('[TEST 4] Testing Sequential Turn Preservation (No Arbitrary Deduplication)...');
   const dupHtml = `
     <article data-message-author-role="user">
       <div class="whitespace-pre-wrap">Repeated message</div>
@@ -286,10 +286,11 @@ function runTests() {
   const resultDup = extractConversation(docDup);
 
   console.log('[RESULT 4]', JSON.stringify(resultDup.stats));
-  assert.strictEqual(resultDup.stats.total, 2, 'Consecutive duplicated turn must be merged/deduplicated');
+  assert.strictEqual(resultDup.stats.total, 3, 'All valid turns must be preserved without artificial deduplication');
   assert.strictEqual(resultDup.messages[0].role, 'user');
-  assert.strictEqual(resultDup.messages[1].role, 'assistant');
-  console.log('[PASS 4] Deduplication invariant verified!\n');
+  assert.strictEqual(resultDup.messages[1].role, 'user');
+  assert.strictEqual(resultDup.messages[2].role, 'assistant');
+  console.log('[PASS 4] Sequential turn preservation verified!\n');
 
   console.log('====================================================');
   console.log('[PASS] ALL MILESTONE 3 EXTRACTION TESTS PASSED (4/4)!');
