@@ -18,13 +18,16 @@
         </svg>
         <span class="app-name">Local AI Context Manager</span>
       </div>
-      <span class="badge">Milestone 7</span>
+      <span class="badge">Milestone 8</span>
     </header>
 
-    <!-- Milestone 6: Master Reconciliation, Review & Safe Write Card -->
+    <!-- Milestone 8 & 6: Master Reconciliation, Review & Safe Write Card -->
     <section class="card highlight-card">
       <div class="card-header">
-        <span class="card-title">Master Reconciliation</span>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span class="card-title">Master Reconciliation</span>
+          <span id="reconcile-slice-badge" class="badge-slice hidden">Incremental</span>
+        </div>
         <div class="status-indicator">
           <span id="reconcile-status-dot" class="dot dot-idle"></span>
           <span id="reconcile-status-text" class="status-label">Ready</span>
@@ -34,6 +37,9 @@
       <div class="btn-row">
         <button id="btn-reconcile" class="primary-btn">
           <span class="btn-text">Reconcile Master</span>
+        </button>
+        <button id="btn-reconcile-full" class="secondary-btn" title="Force full reconciliation of entire conversation history">
+          <span class="btn-text">🔄 Full Scan</span>
         </button>
       </div>
 
@@ -353,6 +359,7 @@
   <script src="../reconciliation/preparation.js"></script>
   <script src="../reconciliation/provider-boundary.js"></script>
   <script src="../reconciliation/assembler.js"></script>
+  <script src="../reconciliation/checkpoint-manager.js"></script>
   <script src="../reconciliation/reconciler.js"></script>
   <script src="../hydration/hydration-engine.js"></script>
   <script src="popup.js"></script>

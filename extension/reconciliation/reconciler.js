@@ -119,9 +119,17 @@
       // Step 1: Compute deterministic baseMasterHash
       const baseMasterHash = await computeMasterHash(input.masterText);
       const masterPath = typeof input.masterPath === 'string' ? input.masterPath : '';
+      const sliceInfo = input.sliceInfo || {};
+      const fromIndex = typeof sliceInfo.fromIndex === 'number' ? sliceInfo.fromIndex : 0;
+      const toIndex = typeof sliceInfo.toIndex === 'number' ? sliceInfo.toIndex : (input.conversationTurns.length - 1);
+      const totalTurns = typeof sliceInfo.totalTurns === 'number' ? sliceInfo.totalTurns : input.conversationTurns.length;
+      const isIncremental = Boolean(sliceInfo.isIncremental);
 
-      // Step 2: Deterministic Preparation
-      const preparedContext = prepareReconciliationContext(input.masterText, input.conversationTurns);
+      // Step 2: Deterministic Preparation with optional offset
+      const preparedContext = prepareReconciliationContext(input.masterText, input.conversationTurns, {
+        startIndex: fromIndex,
+        isIncremental: isIncremental
+      });
 
       // Step 3: AI Semantic Analysis
       let aiResult;
@@ -176,7 +184,7 @@
         }
       }
 
-      // Step 5: Package Proposal Result with baseMasterHash
+      // Step 5: Package Proposal Result with baseMasterHash & evaluatedRange
       const result = {
         proposalId: `prop_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
         createdAt: new Date().toISOString(),
@@ -185,7 +193,14 @@
         success: true,
         noChangeRequired: noChangeRequired || validatedProposals.length === 0,
         summary: summary || (validatedProposals.length === 0 ? 'No Master Update Required.' : `Proposed ${validatedProposals.length} change(s).`),
-        proposals: validatedProposals
+        proposals: validatedProposals,
+        evaluatedRange: {
+          fromIndex: fromIndex,
+          toIndex: toIndex,
+          totalTurns: totalTurns,
+          isIncremental: isIncremental,
+          evaluatedFully: true // Indicates range was completely and successfully evaluated
+        }
       };
 
       this.currentProposals = validatedProposals;
@@ -239,7 +254,8 @@
         masterPath: this.lastResult.masterPath,
         noChangeRequired: this.lastResult.noChangeRequired,
         summary: this.lastResult.summary,
-        proposals: this.currentProposals
+        proposals: this.currentProposals,
+        evaluatedRange: this.lastResult.evaluatedRange || null
       };
     }
 
@@ -262,7 +278,8 @@
         masterPath: data.masterPath || '',
         noChangeRequired: Boolean(data.noChangeRequired),
         summary: data.summary || '',
-        proposals: this.currentProposals
+        proposals: this.currentProposals,
+        evaluatedRange: data.evaluatedRange || null
       };
     }
 

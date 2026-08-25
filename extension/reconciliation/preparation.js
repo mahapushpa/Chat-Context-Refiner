@@ -44,9 +44,10 @@ Return ONLY a valid JSON object matching this exact structure:
    * 
    * @param {string} masterText - Raw content of the current Markdown Master
    * @param {Array<{role: string, content: string}>} conversationTurns - Extracted conversation turns
+   * @param {Object} [options] - Optional configuration (e.g. startIndex offset)
    * @returns {Object} Prepared bounded context package
    */
-  function prepareReconciliationContext(masterText, conversationTurns) {
+  function prepareReconciliationContext(masterText, conversationTurns, options = {}) {
     if (typeof masterText !== 'string' || masterText.trim().length === 0) {
       throw new Error('Deterministic preparation error: Master text must be a non-empty string.');
     }
@@ -54,6 +55,8 @@ Return ONLY a valid JSON object matching this exact structure:
     if (!Array.isArray(conversationTurns) || conversationTurns.length === 0) {
       throw new Error('Deterministic preparation error: Conversation turns must be a non-empty array.');
     }
+
+    const startIndex = typeof options?.startIndex === 'number' ? options.startIndex : 0;
 
     // 1. Normalize Master text (CRLF -> LF, trim end)
     const normalizedMaster = masterText
@@ -65,7 +68,7 @@ Return ONLY a valid JSON object matching this exact structure:
       const role = (turn.role || 'user').toLowerCase() === 'assistant' ? 'assistant' : 'user';
       const content = typeof turn.content === 'string' ? turn.content.replace(/\r\n/g, '\n').trim() : '';
       return {
-        turnIndex: index,
+        turnIndex: startIndex + index,
         role: role,
         content: content
       };
@@ -82,13 +85,20 @@ Return ONLY a valid JSON object matching this exact structure:
       turnsFormatted += `[Turn ${turn.turnIndex} - ${roleLabel}]:\n${turn.content}\n\n`;
     }
 
-    const userPayload = `=== CURRENT PROJECT MASTER ===\n${normalizedMaster}\n\n=== RECENT CONVERSATION TURNS ===\n${turnsFormatted}\n\nAnalyze the conversation against the Master. Determine if any explicit project decisions were made that require updating the Master. Return structured JSON matching the required schema.`;
+    const isIncremental = Boolean(options && options.isIncremental);
+    const turnsHeading = isIncremental 
+      ? `=== RECENT CONVERSATION TURNS (Incremental from Turn ${startIndex}) ===`
+      : `=== RECENT CONVERSATION TURNS ===`;
+
+    const userPayload = `=== CURRENT PROJECT MASTER ===\n${normalizedMaster}\n\n${turnsHeading}\n${turnsFormatted}\n\nAnalyze the conversation against the Master. Determine if any explicit project decisions were made that require updating the Master. Return structured JSON matching the required schema.`;
 
     return {
       systemPrompt: SYSTEM_RECONCILIATION_PROMPT,
       userPayload: userPayload,
       masterText: normalizedMaster,
-      conversationTurns: normalizedTurns
+      conversationTurns: normalizedTurns,
+      isIncremental: isIncremental,
+      startIndex: startIndex
     };
   }
 

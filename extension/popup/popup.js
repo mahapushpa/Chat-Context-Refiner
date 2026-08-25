@@ -1,6 +1,6 @@
 /**
  * Local AI Project Context Manager - Popup Controller
- * Milestone 7: Context Hydration Engine (New AI Session Preparation)
+ * Milestone 8: Checkpoint Persistence & Incremental Reconciliation
  */
 
 'use strict';
@@ -24,8 +24,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const hydrationPreviewText = document.getElementById('hydration-preview-text');
   const btnCopyPreview = document.getElementById('btn-copy-preview');
 
-  // Milestone 6 & 5 & 4: Master Reconciliation, Review & Write Elements
+  // Milestone 8 & 6 & 5 & 4: Master Reconciliation, Review & Write Elements
   const btnReconcile = document.getElementById('btn-reconcile');
+  const btnReconcileFull = document.getElementById('btn-reconcile-full');
+  const reconcileSliceBadge = document.getElementById('reconcile-slice-badge');
   const reconcileStatusDot = document.getElementById('reconcile-status-dot');
   const reconcileStatusText = document.getElementById('reconcile-status-text');
   const reconcileSuccessBox = document.getElementById('reconcile-success-box');
@@ -878,6 +880,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         setReconcileStatus('success', 'Master Updated');
 
+        // Milestone 8: Advance Checkpoint upon successful Master commit
+        if (lastResult && lastResult.evaluatedRange && lastResult.evaluatedRange.evaluatedFully && cachedConversationMessages) {
+          await saveCheckpointRecord(targetPath, cachedConversationMessages, lastResult.evaluatedRange.toIndex, response.target.hash);
+        }
+
         // Clear active proposal data from storage now that changes are committed
         browser.storage.local.remove(['activeProposalData']).catch(() => {});
         reconcileProposalsBox.classList.add('hidden');
@@ -893,15 +900,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // --- Milestone 5 & 4: Master Reconciliation Action ---
-  btnReconcile.addEventListener('click', async () => {
+  // --- Milestone 8 Checkpoint Helpers ---
+  async function getStoredCheckpoint(masterPath) {
+    if (!masterPath || !window.LocalAICheckpointManager) return null;
+    const storageKey = window.LocalAICheckpointManager.getCheckpointStorageKey(masterPath);
+    try {
+      const stored = await browser.storage.local.get([storageKey]);
+      return stored && stored[storageKey] ? stored[storageKey] : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function saveCheckpointRecord(masterPath, allTurns, targetIndex, baseMasterHash) {
+    if (!masterPath || !allTurns || allTurns.length === 0 || !window.LocalAICheckpointManager) return;
+    const storageKey = window.LocalAICheckpointManager.getCheckpointStorageKey(masterPath);
+    try {
+      const checkpoint = window.LocalAICheckpointManager.createCheckpointRecord({
+        masterPath: masterPath,
+        allTurns: allTurns,
+        targetIndex: targetIndex,
+        baseMasterHash: baseMasterHash
+      });
+      await browser.storage.local.set({ [storageKey]: checkpoint });
+    } catch (e) {
+      console.warn('Failed to save checkpoint:', e);
+    }
+  }
+
+  // --- Milestone 8 & 5 & 4: Master Reconciliation Core Action ---
+  async function executeMasterReconciliation(forceFull = false) {
     setReconcileStatus('loading', 'Reconciling...');
     btnReconcile.disabled = true;
+    btnReconcileFull.disabled = true;
     reconcileSuccessBox.classList.add('hidden');
     reconcileErrorBox.classList.add('hidden');
     reconcileNoChangeBox.classList.add('hidden');
     reconcileProposalsBox.classList.add('hidden');
     reconcileStaleBanner.classList.add('hidden');
+    reconcileSliceBadge.classList.add('hidden');
     reconcileProposalsList.innerHTML = '';
 
     try {
@@ -926,19 +963,68 @@ document.addEventListener('DOMContentLoaded', async () => {
         reconciliationEngine = new window.LocalAIReconciler.ReconciliationEngine(defaultProvider);
       }
 
-      // 3. Execute Semantic Reconciliation
       const targetPath = masterPathInput.value.trim();
+      let turnsToReconcile = conversationTurns;
+      let sliceInfo = {
+        isIncremental: false,
+        fromIndex: 0,
+        toIndex: conversationTurns.length - 1,
+        totalTurns: conversationTurns.length
+      };
+
+      // 3. Milestone 8: Checkpoint & Incremental Slicing Evaluation
+      if (!forceFull && window.LocalAICheckpointManager) {
+        const checkpoint = await getStoredCheckpoint(targetPath);
+        const sliceResult = window.LocalAICheckpointManager.evaluateIncrementalSlice(conversationTurns, checkpoint);
+
+        if (sliceResult.isUpToDate) {
+          // Zero new turns fast-path: conversation already synchronized through current turn
+          setReconcileStatus('success', 'Up to Date');
+          reconcileSliceBadge.textContent = 'Up to Date';
+          reconcileSliceBadge.classList.remove('hidden');
+          reconcileNoChangeBox.classList.remove('hidden');
+          reconcileNoChangeDesc.textContent = `Conversation is up to date (${conversationTurns.length} turns evaluated). No new turns since last sync.`;
+          btnApplyProposals.disabled = true;
+          return;
+        }
+
+        if (sliceResult.isIncremental) {
+          turnsToReconcile = sliceResult.turns;
+          sliceInfo = {
+            isIncremental: true,
+            fromIndex: sliceResult.fromIndex,
+            toIndex: sliceResult.toIndex,
+            totalTurns: sliceResult.totalTurns
+          };
+          reconcileSliceBadge.textContent = `Incremental (Turns ${sliceResult.fromIndex + 1}–${sliceResult.toIndex + 1})`;
+          reconcileSliceBadge.classList.remove('hidden');
+        } else {
+          reconcileSliceBadge.textContent = `Full Scan (Turns 1–${conversationTurns.length})`;
+          reconcileSliceBadge.classList.remove('hidden');
+        }
+      } else {
+        reconcileSliceBadge.textContent = `Full Scan (Turns 1–${conversationTurns.length})`;
+        reconcileSliceBadge.classList.remove('hidden');
+      }
+
+      // 4. Execute Semantic Reconciliation
       const result = await reconciliationEngine.reconcile({
         masterText: masterText,
-        conversationTurns: conversationTurns,
-        masterPath: targetPath
+        conversationTurns: turnsToReconcile,
+        masterPath: targetPath,
+        sliceInfo: sliceInfo
       });
 
-      // 4. Persist result in browser local storage
+      // 5. Persist result in browser local storage
       const serialized = reconciliationEngine.serializeProposalData();
       browser.storage.local.set({ activeProposalData: serialized }).catch(() => {});
 
-      // 5. Render Reconciliation Results
+      // 6. Milestone 8: Advance Checkpoint after noChangeRequired only when complete range evaluated
+      if (result.noChangeRequired && result.evaluatedRange && result.evaluatedRange.evaluatedFully) {
+        await saveCheckpointRecord(targetPath, conversationTurns, result.evaluatedRange.toIndex, result.baseMasterHash);
+      }
+
+      // 7. Render Reconciliation Results
       renderProposals(result, false);
     } catch (err) {
       setReconcileStatus('error', 'Reconciliation Failed');
@@ -946,7 +1032,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       reconcileErrorText.textContent = `Reconciliation error:\n${err.message || err}`;
     } finally {
       btnReconcile.disabled = false;
+      btnReconcileFull.disabled = false;
     }
+  }
+
+  btnReconcile.addEventListener('click', () => {
+    executeMasterReconciliation(false);
+  });
+
+  btnReconcileFull.addEventListener('click', () => {
+    executeMasterReconciliation(true);
   });
 
   // --- Milestone 7: Context Hydration (New Chat) Action ---
