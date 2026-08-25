@@ -31,6 +31,24 @@
         </div>
       </div>
 
+      <!-- Multiple ChatGPT Tabs Selection (if active tab is not ChatGPT) -->
+      <div id="chat-tab-select-group" class="input-group hidden">
+        <label for="chat-tab-select" class="input-label">Select ChatGPT Conversation Tab:</label>
+        <select id="chat-tab-select" class="text-input select-input"></select>
+      </div>
+
+      <!-- Target Tab Diagnostic Information -->
+      <div id="chat-target-info-box" class="host-info hidden">
+        <div class="info-row">
+          <span class="info-label">Target Tab Title:</span>
+          <span id="chat-target-title" class="info-value">--</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Active Tab URL:</span>
+          <span id="chat-target-url" class="info-value">--</span>
+        </div>
+      </div>
+
       <div class="btn-row">
         <button id="btn-read-chat" class="primary-btn">
           <span class="btn-text">Read Current Conversation</span>

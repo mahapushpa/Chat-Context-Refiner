@@ -267,13 +267,14 @@
     };
   }
 
-  // Attach to global window for browser extension content script execution
-  if (typeof window !== 'undefined') {
-    window.LocalAIContextExtractor = {
-      extract: extractConversation,
-      domToMarkdown: domToMarkdown,
-      cleanMarkdown: cleanMarkdown
-    };
+  // Direct messaging listener for WebExtension runtime (returns Promise for Firefox WebExtension API)
+  if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.onMessage) {
+    browser.runtime.onMessage.addListener((request, sender) => {
+      if (request && request.action === 'extract_chatgpt_conversation') {
+        const result = extractConversation(document);
+        return Promise.resolve(result);
+      }
+    });
   }
 
   // Export for Node.js test environment
@@ -283,5 +284,8 @@
       domToMarkdown,
       cleanMarkdown
     };
+  } else if (typeof document !== 'undefined') {
+    // Return direct result for scripting.executeScript callers
+    return extractConversation(document);
   }
 })();

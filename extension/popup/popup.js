@@ -1,6 +1,6 @@
 /**
  * Local AI Project Context Manager - Popup Controller
- * Milestone 3: Current Open ChatGPT Conversation Acquisition
+ * Milestone 3: Current Open ChatGPT Conversation Acquisition (Updated)
  */
 
 'use strict';
@@ -12,6 +12,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnReadChat = document.getElementById('btn-read-chat');
   const chatStatusDot = document.getElementById('chat-status-dot');
   const chatStatusText = document.getElementById('chat-status-text');
+  const chatTabSelectGroup = document.getElementById('chat-tab-select-group');
+  const chatTabSelect = document.getElementById('chat-tab-select');
+  const chatTargetInfoBox = document.getElementById('chat-target-info-box');
+  const chatTargetTitle = document.getElementById('chat-target-title');
+  const chatTargetUrl = document.getElementById('chat-target-url');
   const chatStatsBox = document.getElementById('chat-stats-box');
   const statTotal = document.getElementById('stat-total');
   const statUser = document.getElementById('stat-user');
@@ -43,7 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const pingResultsBox = document.getElementById('ping-results-box');
   const pingResLog = document.getElementById('ping-res-log');
 
-  // Status indicator helpers
+  // Helper: Status Indicator Updaters
   function setChatStatus(state, label) {
     chatStatusDot.className = 'dot';
     if (state === 'idle') chatStatusDot.classList.add('dot-idle');
@@ -92,9 +97,135 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // --- Milestone 3: Read Current ChatGPT Conversation ---
+  let userSelectedTabId = null;
+
+  async function queryCurrentTabs() {
+    let tabs = await browser.tabs.query({ lastFocusedWindow: true });
+    if (!tabs || tabs.length === 0) {
+      tabs = await browser.tabs.query({ currentWindow: true });
+    }
+    return tabs || [];
+  }
+
+  /**
+   * Safe Multi-ChatGPT-Tab Target Resolution Rule:
+   * 1. 1 ChatGPT tab + active non-ChatGPT -> use the single ChatGPT tab directly
+   * 2. 2+ ChatGPT tabs + active ChatGPT -> use active ChatGPT tab directly
+   * 3. 2+ ChatGPT tabs + active non-ChatGPT -> show selection UI and require user choice
+   * 4. 0 ChatGPT tabs -> NO_CHATGPT_TAB
+   */
+  async function resolveTargetTab() {
+    const allTabs = await queryCurrentTabs();
+    const activeTab = allTabs.find(t => t.active) || null;
+
+    const chatgptTabs = allTabs.filter(t => 
+      t.url && (t.url.startsWith('https://chatgpt.com') || t.url.startsWith('https://chat.openai.com'))
+    );
+
+    // Scenario A: 0 ChatGPT tabs open
+    if (chatgptTabs.length === 0) {
+      userSelectedTabId = null;
+      const activeUrl = activeTab?.url || 'unknown';
+      chatTargetTitle.textContent = activeTab?.title || 'Non-ChatGPT Tab';
+      chatTargetUrl.textContent = activeUrl;
+      chatTargetInfoBox.classList.remove('hidden');
+      chatTabSelectGroup.classList.add('hidden');
+
+      return {
+        targetTab: null,
+        error: `[NO_CHATGPT_TAB] No open ChatGPT tab found in current window.\n\nActive Tab URL: ${activeUrl}\nPlease open a conversation on chatgpt.com or chat.openai.com.`
+      };
+    }
+
+    const isActiveChatGPT = activeTab && (
+      activeTab.url.startsWith('https://chatgpt.com') || 
+      activeTab.url.startsWith('https://chat.openai.com')
+    );
+
+    // Scenario B: Active tab is a supported ChatGPT tab -> use active tab directly
+    if (isActiveChatGPT) {
+      userSelectedTabId = activeTab.id;
+      chatTabSelectGroup.classList.add('hidden');
+      chatTargetTitle.textContent = activeTab.title || 'ChatGPT';
+      chatTargetUrl.textContent = activeTab.url;
+      chatTargetInfoBox.classList.remove('hidden');
+      return { targetTab: activeTab };
+    }
+
+    // Scenario C: Active tab is not ChatGPT, but exactly 1 ChatGPT tab exists -> use it directly
+    if (chatgptTabs.length === 1) {
+      const target = chatgptTabs[0];
+      userSelectedTabId = target.id;
+      chatTabSelectGroup.classList.add('hidden');
+      chatTargetTitle.textContent = target.title || 'ChatGPT';
+      chatTargetUrl.textContent = target.url;
+      chatTargetInfoBox.classList.remove('hidden');
+      return { targetTab: target };
+    }
+
+    // Scenario D: Active tab is not ChatGPT, and 2+ ChatGPT tabs exist -> show selection UI
+    chatTabSelectGroup.classList.remove('hidden');
+
+    // Populate dropdown options preserving user selection
+    const existingOptions = Array.from(chatTabSelect.options).map(o => parseInt(o.value, 10));
+    const currentTabIds = chatgptTabs.map(t => t.id);
+    const optionsMatch = existingOptions.length === currentTabIds.length && 
+                         existingOptions.every((id, idx) => id === currentTabIds[idx]);
+
+    if (!optionsMatch) {
+      chatTabSelect.innerHTML = '';
+      for (const tab of chatgptTabs) {
+        const opt = document.createElement('option');
+        opt.value = tab.id;
+        let pathSnippet = '';
+        try {
+          pathSnippet = new URL(tab.url).pathname;
+        } catch (e) {
+          pathSnippet = tab.url;
+        }
+        opt.textContent = `${tab.title || 'ChatGPT'} (${pathSnippet})`;
+        if (userSelectedTabId === tab.id) {
+          opt.selected = true;
+        }
+        chatTabSelect.appendChild(opt);
+      }
+    }
+
+    // Determine currently selected tab ID
+    const selectVal = parseInt(chatTabSelect.value, 10);
+    if (!isNaN(selectVal)) {
+      userSelectedTabId = selectVal;
+    }
+
+    const selectedTab = chatgptTabs.find(t => t.id === userSelectedTabId) || chatgptTabs[0];
+    userSelectedTabId = selectedTab.id;
+
+    chatTargetTitle.textContent = selectedTab.title || 'ChatGPT';
+    chatTargetUrl.textContent = selectedTab.url;
+    chatTargetInfoBox.classList.remove('hidden');
+
+    return { targetTab: selectedTab };
+  }
+
+  // Update target display when user switches dropdown selection
+  chatTabSelect.addEventListener('change', () => {
+    const val = parseInt(chatTabSelect.value, 10);
+    if (!isNaN(val)) {
+      userSelectedTabId = val;
+    }
+    resolveTargetTab().catch(() => {});
+  });
+
+  // Check and report initial tab target state on popup load
+  try {
+    await resolveTargetTab();
+  } catch (e) {
+    console.warn('Initial tab target query failed:', e);
+  }
+
+  // --- Milestone 3: Read Current ChatGPT Conversation Action ---
   btnReadChat.addEventListener('click', async () => {
-    setChatStatus('loading', 'Extracting...');
+    setChatStatus('loading', 'Resolving Tab...');
     btnReadChat.disabled = true;
     chatErrorBox.classList.add('hidden');
     chatStatsBox.classList.add('hidden');
@@ -102,62 +233,64 @@ document.addEventListener('DOMContentLoaded', async () => {
     chatMessagesList.innerHTML = '';
 
     try {
-      // 1. Query the currently active tab in the current window
-      const tabs = await browser.tabs.query({ active: true, currentWindow: true });
-      if (!tabs || tabs.length === 0) {
-        throw new Error('No active browser tab found.');
-      }
+      // 1. Resolve explicit target tab according to Multi-Tab Selection Rule
+      const resolution = await resolveTargetTab();
 
-      const activeTab = tabs[0];
-      const url = activeTab.url || '';
-
-      // 2. Validate that active tab is a supported ChatGPT page
-      const isChatGPT = url.startsWith('https://chatgpt.com') || 
-                        url.startsWith('https://chat.openai.com');
-
-      if (!isChatGPT) {
-        setChatStatus('error', 'Not ChatGPT Page');
+      if (!resolution.targetTab) {
+        setChatStatus('error', 'No ChatGPT Tab');
         chatErrorBox.classList.remove('hidden');
-        chatErrorText.textContent = `[NOT_CHATGPT_PAGE] Active tab (${url.substring(0, 40)}...) is not a supported ChatGPT page. Please open a conversation on chatgpt.com or chat.openai.com.`;
+        chatErrorText.textContent = resolution.error;
         return;
       }
 
-      // 3. Inject and execute the content extractor script
-      await browser.scripting.executeScript({
-        target: { tabId: activeTab.id },
-        files: ['content/extractor.js']
-      });
+      const targetTab = resolution.targetTab;
+      setChatStatus('loading', 'Extracting...');
 
-      const execResults = await browser.scripting.executeScript({
-        target: { tabId: activeTab.id },
-        func: () => {
-          if (window.LocalAIContextExtractor) {
-            return window.LocalAIContextExtractor.extract(document);
+      // 2. Direct Messaging with Content Script + Injection Fallback
+      let response = null;
+      try {
+        response = await browser.tabs.sendMessage(targetTab.id, {
+          action: 'extract_chatgpt_conversation'
+        });
+      } catch (msgErr) {
+        // Fallback: If tab was opened before extension was loaded/reloaded, inject content script once
+        console.warn('Direct tabs.sendMessage failed, executing fallback injection:', msgErr.message);
+        try {
+          const execResults = await browser.scripting.executeScript({
+            target: { tabId: targetTab.id },
+            files: ['content/extractor.js']
+          });
+          if (execResults && execResults[0] && execResults[0].result && execResults[0].result.success) {
+            response = execResults[0].result;
+          } else {
+            // Retry messaging after injection
+            response = await browser.tabs.sendMessage(targetTab.id, {
+              action: 'extract_chatgpt_conversation'
+            });
           }
-          return { success: false, code: 'EXTRACTOR_NOT_LOADED', error: 'Extractor script not found on page.' };
+        } catch (injectErr) {
+          throw new Error(`Content script communication failed: ${injectErr.message || injectErr}`);
         }
-      });
+      }
 
-      const result = execResults && execResults[0] ? execResults[0].result : null;
-
-      if (!result || !result.success) {
-        const errCode = result ? result.code : 'EXTRACTION_FAILED';
-        const errMsg = result ? result.error : 'Unknown extraction failure';
+      if (!response || !response.success) {
+        const errCode = response ? response.code : 'EXTRACTION_FAILED';
+        const errMsg = response ? response.error : 'No response from content extractor';
         setChatStatus('error', errCode);
         chatErrorBox.classList.remove('hidden');
-        chatErrorText.textContent = `[${errCode}] ${errMsg}`;
+        chatErrorText.textContent = `[${errCode}] ${errMsg}\n\nTarget URL: ${targetTab.url}`;
         return;
       }
 
-      // 4. Render extracted statistics
-      statTotal.textContent = result.stats.total;
-      statUser.textContent = result.stats.user;
-      statAssistant.textContent = result.stats.assistant;
+      // 3. Render Extraction Stats
+      statTotal.textContent = response.stats.total;
+      statUser.textContent = response.stats.user;
+      statAssistant.textContent = response.stats.assistant;
       chatStatsBox.classList.remove('hidden');
 
-      // 5. Render chronological messages transcript
+      // 4. Render Chronological Transcript
       chatMessagesList.innerHTML = '';
-      for (const msg of result.messages) {
+      for (const msg of response.messages) {
         const itemEl = document.createElement('div');
         itemEl.className = `message-item message-${msg.role}`;
 
@@ -175,17 +308,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       chatTranscriptBox.classList.remove('hidden');
-      setChatStatus('success', `Extracted (${result.stats.total} msgs)`);
+      setChatStatus('success', `Extracted (${response.stats.total} msgs)`);
     } catch (err) {
       setChatStatus('error', 'Extraction Failed');
       chatErrorBox.classList.remove('hidden');
-      chatErrorText.textContent = `Error during conversation extraction:\n${err.message || err}`;
+      chatErrorText.textContent = `Error during conversation extraction:\n${err.message || err}\n\nTip: If you recently reloaded the extension, please refresh (F5) the ChatGPT tab once so the content script can attach.`;
     } finally {
       btnReadChat.disabled = false;
     }
   });
 
-  // --- Milestone 2: Read Project Master ---
+  // --- Milestone 2: Read Project Master Action ---
   btnReadMaster.addEventListener('click', async () => {
     const targetPath = masterPathInput.value.trim();
 
@@ -239,7 +372,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // --- Milestone 1: Diagnostic Ping ---
+  // --- Milestone 1: Diagnostic Ping Action ---
   btnPing.addEventListener('click', async () => {
     setPingStatus('loading', 'Connecting...');
     btnPing.disabled = true;

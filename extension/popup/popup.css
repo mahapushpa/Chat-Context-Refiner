@@ -186,6 +186,15 @@ body {
   border-color: var(--accent-cyan);
 }
 
+.select-input {
+  cursor: pointer;
+}
+
+.select-input option {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
 .btn-row {
   display: flex;
   gap: 8px;
