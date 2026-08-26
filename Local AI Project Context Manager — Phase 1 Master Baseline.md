@@ -1,8 +1,10 @@
-# Local AI Project Context Manager
-## Phase 1 — Master Baseline
-### Product, Architecture and Development Planning Baseline
+# AI Chat Context Refiner
+## (Formerly: Local AI Project Context Manager)
+### Phase 1 — Master Baseline
+#### Product, Architecture and Development Planning Baseline
 
-> **Status:** Phase 1 Authoritative Baseline (Development-Locked)  
+> **Status:** Phase 1 Authoritative Baseline (Development-Locked & Accepted)  
+> **Product Identity:** **AI Chat Context Refiner** by **MAPS Technologies** *(formerly designated: Local AI Project Context Manager)*  
 > **Purpose:** Canonical product, architecture, safety, and implementation baseline reflecting locked development decisions through Milestones 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 11.  
 > **Primary V1 form:** Firefox WebExtension (MV3) + Node.js Native Messaging Host for use with the current open ChatGPT conversation and local Markdown Project Master.
 
@@ -10,7 +12,7 @@
 
 # 1. Product Definition
 
-The **Local AI Project Context Manager** is a simple, single-user, same-machine Firefox extension for preserving useful knowledge from AI conversations.
+The **AI Chat Context Refiner** (formerly designated *Local AI Project Context Manager*, developed by **MAPS Technologies**) is a simple, single-user, same-machine Firefox extension for preserving useful knowledge from AI conversations.
 
 Its purpose is to maintain a compact, authoritative local **Project Master** while the AI conversation remains a working space.
 

@@ -3,22 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Local AI Project Context Manager</title>
+  <title>AI Chat Context Refiner</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <div class="container">
     <header class="header">
       <div class="logo-title">
-        <svg class="app-icon" viewBox="0 0 48 48" width="24" height="24">
-          <rect width="48" height="48" rx="8" fill="#1e293b"/>
-          <path d="M14 12h20a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2z" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-          <path d="M18 20h12M18 24h8M18 28h10" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="34" cy="34" r="5" fill="#10b981"/>
-        </svg>
-        <span class="app-name">Local AI Context Manager</span>
+        <img class="app-icon" src="../icons/maps_logo.png" alt="MAPS Logo">
+        <span class="app-name">AI Chat Context Refiner</span>
       </div>
-      <span class="badge">Milestone 8</span>
+      <span class="badge">Phase 1</span>
     </header>
 
     <!-- Milestone 8 & 6: Master Reconciliation, Review & Safe Write Card -->
@@ -36,7 +31,7 @@
 
       <div class="btn-row">
         <button id="btn-reconcile" class="primary-btn">
-          <span class="btn-text">Reconcile Master</span>
+          <span class="btn-text">Update Master</span>
         </button>
         <button id="btn-reconcile-full" class="secondary-btn" title="Force full reconciliation of entire conversation history">
           <span class="btn-text">🔄 Full Scan</span>
@@ -49,7 +44,7 @@
           <span class="info-banner-icon">✓</span>
           <span class="info-banner-title">Master Updated Safely</span>
         </div>
-        <p id="reconcile-success-desc" class="info-banner-desc">Master updated via atomic replacement. 1-generation backup created.</p>
+        <p id="reconcile-success-desc" class="info-banner-desc">Master updated via atomic replacement. 3-generation backup rotation maintained.</p>
         <span id="reconcile-backup-meta" class="meta-backup-label"></span>
       </div>
 
@@ -59,7 +54,7 @@
           <span class="stale-banner-icon">⚠️</span>
           <span class="stale-banner-title">Master Modified Externally (Stale)</span>
         </div>
-        <p class="stale-banner-desc">The local Master file on disk has changed since this proposal was generated. Acceptance is blocked. Please run "Reconcile Master" again.</p>
+        <p class="stale-banner-desc">The local Master file on disk has changed since this proposal was generated. Acceptance is blocked. Please run "Update Master" again.</p>
       </div>
 
       <!-- No Change Status Box -->
@@ -93,7 +88,7 @@
       </div>
 
       <div class="card-footnote">
-        Master lifecycle: Safe Create, Reconcile, Review, and Atomic Write with 1-generation backup.
+        Master lifecycle: Safe Create, Reconcile, Review, and Atomic Write with 3-generation backup rotation.
       </div>
     </section>
 
@@ -352,7 +347,8 @@
     </details>
 
     <footer class="footer">
-      <span>Target: Firefox Desktop MV3 • Local Hybrid Reconciliation</span>
+      <div>© 2026 MAPS Technologies. All rights reserved • info@mapstech.co.in</div>
+      <div class="footer-sub">Dr Mahabir Prasad | Founder & CTO</div>
     </footer>
   </div>
 

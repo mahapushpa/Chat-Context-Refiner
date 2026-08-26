@@ -152,11 +152,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const targetPath = masterPathInput.value.trim();
     if (!targetPath) {
       setMasterStatus('idle', 'No Master Selected');
+      setReconcileStatus('idle', 'No Master');
       cachedMasterContent = null;
       masterMetaBox.classList.add('hidden');
       masterContentBox.classList.add('hidden');
       masterNotFoundBox.classList.add('hidden');
       masterErrorBox.classList.add('hidden');
+      reconcileNoChangeBox.classList.add('hidden');
+      reconcileProposalsBox.classList.add('hidden');
+      reconcileStaleBanner.classList.add('hidden');
       return null;
     }
 
@@ -171,11 +175,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
     } catch (sendErr) {
       setMasterStatus('error', 'Host Error');
+      setReconcileStatus('error', 'Host Unavailable');
       masterErrorBox.classList.remove('hidden');
       masterErrorText.textContent = `Native Host Communication Error: ${sendErr.message || sendErr}`;
       masterMetaBox.classList.add('hidden');
       masterContentBox.classList.add('hidden');
       masterNotFoundBox.classList.add('hidden');
+      reconcileNoChangeBox.classList.add('hidden');
+      reconcileProposalsBox.classList.add('hidden');
+      reconcileStaleBanner.classList.add('hidden');
       cachedMasterContent = null;
       return null;
     }
@@ -185,6 +193,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (response && response.status === 'ok' && response.action === 'master.read') {
       cachedMasterContent = response.content;
       setMasterStatus('success', 'Master Loaded');
+      if (reconcileStatusText.textContent === 'Master Unavailable' || reconcileStatusText.textContent === 'No Master' || reconcileStatusText.textContent === 'Host Unavailable') {
+        setReconcileStatus('idle', 'Ready');
+      }
       metaFilename.textContent = response.target.name;
       metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
       metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
@@ -203,16 +214,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       cachedMasterContent = null;
       masterMetaBox.classList.add('hidden');
       masterContentBox.classList.add('hidden');
+      reconcileNoChangeBox.classList.add('hidden');
+      reconcileProposalsBox.classList.add('hidden');
+      reconcileStaleBanner.classList.add('hidden');
 
       const errCode = response?.code || 'READ_ERROR';
       const errMsg = response?.error || 'Failed to read Master file';
 
       if (errCode === 'FILE_NOT_FOUND') {
         setMasterStatus('error', 'FILE_NOT_FOUND');
+        setReconcileStatus('idle', 'Master Unavailable');
         masterNotFoundBox.classList.remove('hidden');
         masterErrorBox.classList.add('hidden');
       } else {
         setMasterStatus('error', errCode);
+        setReconcileStatus('idle', 'Master Unavailable');
         masterNotFoundBox.classList.add('hidden');
         masterErrorBox.classList.remove('hidden');
         masterErrorText.textContent = `[${errCode}] ${errMsg}`;
@@ -300,7 +316,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // --- Helper: Render Proposal Cards in UI ---
   function renderProposals(result, isStale = false) {
-    if (!result || result.noChangeRequired || !result.proposals || result.proposals.length === 0) {
+    if (!result) {
+      reconcileNoChangeBox.classList.add('hidden');
+      reconcileProposalsBox.classList.add('hidden');
+      reconcileStaleBanner.classList.add('hidden');
+      btnApplyProposals.disabled = true;
+      return;
+    }
+
+    if (result.noChangeRequired || !result.proposals || result.proposals.length === 0) {
       setReconcileStatus('success', 'No Update Required');
       reconcileNoChangeBox.classList.remove('hidden');
       reconcileProposalsBox.classList.add('hidden');
@@ -441,7 +465,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (isStale) {
         btnAccept.disabled = true;
-        btnAccept.title = 'Master has been modified since proposal generation. Please reconcile again.';
+        btnAccept.title = 'Master has been modified since proposal generation. Please run Update Master again.';
       }
 
       const btnReject = document.createElement('button');

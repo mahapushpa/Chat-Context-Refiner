@@ -51,7 +51,11 @@ body {
 }
 
 .app-icon {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
   flex-shrink: 0;
+  display: block;
 }
 
 .app-name {
@@ -907,6 +911,13 @@ body {
 .footer {
   text-align: center;
   font-size: 10px;
+  line-height: 1.5;
   color: var(--text-muted);
-  padding-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color);
+}
+
+.footer-sub {
+  color: var(--text-secondary);
+  font-size: 9.5px;
 }

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Local AI Project Context Manager",
+  "name": "AI Chat Context Refiner",
   "version": "0.8.0",
   "browser_specific_settings": {
     "gecko": {
@@ -38,7 +38,7 @@
   ],
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "Local AI Project Context Manager",
+    "default_title": "AI Chat Context Refiner",
     "default_icon": {
       "48": "icons/icon-48.svg",
       "96": "icons/icon-96.svg"

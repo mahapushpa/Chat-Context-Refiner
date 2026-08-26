@@ -1,6 +1,8 @@
-# Local AI Project Context Manager
+# AI Chat Context Refiner
+*(Formerly: Local AI Project Context Manager)*
 
-> **Status:** Phase 1 Development Complete (Milestones 1–11 Verified, Committed, and Locked)  
+> **Company:** MAPS Technologies  
+> **Status:** Phase 1 Development & Live Acceptance Complete (Milestones 1–11 & LT0–LT11 Verified & Accepted)  
 > **Application Form:** Firefox WebExtension (Manifest V3) + Node.js Native Messaging Host  
 > **Primary Data Model:** Authoritative Local Markdown (`.md`) File + Pure Local Filesystem
 
@@ -8,7 +10,7 @@
 
 ## 1. Product Overview
 
-The **Local AI Project Context Manager** is a single-user, same-machine, local-first Firefox extension designed to preserve durable, accepted technical project knowledge across multiple AI conversations while treating the conversation as a flexible working space.
+The **AI Chat Context Refiner** (developed under the project identity *Local AI Project Context Manager* by **MAPS Technologies**) is a single-user, same-machine, local-first Firefox extension designed to preserve durable, accepted technical project knowledge across multiple AI conversations while treating the conversation as a flexible working space.
 
 ### Core Principle
 > **The conversation can be messy. The Project Master should remain clean.**
