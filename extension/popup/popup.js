@@ -1001,20 +1001,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     reconcileProposalsList.innerHTML = '';
 
     try {
-      // 1. Ensure Master is loaded
-      let masterText = cachedMasterContent;
-      if (!masterText) {
-        masterText = await loadMasterFile();
+      // 1. Freshly acquire current ChatGPT conversation from active tab
+      const conversationTurns = await extractConversationFromTab();
+      if (!conversationTurns || conversationTurns.length === 0) {
+        throw new Error('No conversation turns were extracted from the active ChatGPT tab.');
       }
 
+      // 2. Read current Master from disk
+      const masterText = await loadMasterFile();
       if (!masterText) {
         throw new Error('No valid Master file loaded. Please select or create a Master file first.');
-      }
-
-      // 2. Ensure Conversation is extracted
-      let conversationTurns = cachedConversationMessages;
-      if (!conversationTurns || conversationTurns.length === 0) {
-        conversationTurns = await extractConversationFromTab();
       }
 
       if (!reconciliationEngine) {
