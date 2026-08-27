@@ -225,8 +225,42 @@ async function runMilestone8Tests() {
   assert.strictEqual(lastRes2.evaluatedRange.toIndex, 7);
   console.log('[PASS 12] evaluatedRange serialized and restored across sessions!');
 
+  // --- TEST 13: Master Hash Divergence Detection (Master Reset/Edited/Restored) ---
+  console.log('\n[TEST 13] Testing Master Hash Divergence Detection (Replaced/Reset Master)...');
+  const differentMasterText = `# Modified Project Master\n\n## 2. Requirements\n\n## 5. Accepted Decisions\n`;
+  const differentMasterHash = await computeMasterHash(differentMasterText);
+
+  // Checkpoint 1 was created with baseMasterHash
+  assert.notStrictEqual(differentMasterHash, checkpoint1.baseMasterHash);
+
+  const eval13 = evaluateIncrementalSlice(appendedTurns, checkpoint1, differentMasterHash);
+  assert.strictEqual(eval13.isIncremental, false);
+  assert.strictEqual(eval13.reason, 'MASTER_HASH_DIVERGED');
+  assert.strictEqual(eval13.fromIndex, 0);
+  assert.strictEqual(eval13.toIndex, 7);
+  assert.strictEqual(eval13.turns.length, 8);
+  console.log('[PASS 13] Diverged Master hash correctly rejects checkpoint and triggers full reconciliation from Turn 0!');
+
+  // --- TEST 14: Matching Master Hash Preserves Incremental Slicing ---
+  console.log('\n[TEST 14] Testing Matching Master Hash Preserves Incremental Slicing...');
+  const eval14 = evaluateIncrementalSlice(appendedTurns, checkpoint1, baseMasterHash);
+  assert.strictEqual(eval14.isIncremental, true);
+  assert.strictEqual(eval14.reason, 'NEW_TURNS_AVAILABLE');
+  assert.strictEqual(eval14.fromIndex, 5);
+  assert.strictEqual(eval14.toIndex, 7);
+  assert.strictEqual(eval14.turns.length, 3);
+  console.log('[PASS 14] Matching Master hash preserves incremental slicing!');
+
+  // --- TEST 15: Legacy Checkpoint without baseMasterHash Compatibility ---
+  console.log('\n[TEST 15] Testing Legacy Checkpoint without baseMasterHash...');
+  const legacyCheckpoint = { ...checkpoint1, baseMasterHash: undefined };
+  const eval15 = evaluateIncrementalSlice(appendedTurns, legacyCheckpoint, differentMasterHash);
+  assert.strictEqual(eval15.isIncremental, true);
+  assert.strictEqual(eval15.reason, 'NEW_TURNS_AVAILABLE');
+  console.log('[PASS 15] Legacy checkpoint without baseMasterHash preserves backward compatibility!');
+
   console.log('\n====================================================');
-  console.log('[PASS] ALL MILESTONE 8 TESTS PASSED (12/12)!');
+  console.log('[PASS] ALL MILESTONE 8 TESTS PASSED (15/15)!');
   console.log('====================================================\n');
 }
 

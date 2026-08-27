@@ -76,6 +76,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
 
           if (createRes && (createRes.status === 'ok' || createRes.code === 'FILE_ALREADY_EXISTS')) {
+            if (createRes.status === 'ok' && window.LocalAICheckpointManager) {
+              const storageKey = window.LocalAICheckpointManager.getCheckpointStorageKey(targetPath);
+              await browser.storage.local.remove([storageKey]);
+            }
             // Save path to local storage
             await browser.storage.local.set({ selectedMasterPath: targetPath });
 

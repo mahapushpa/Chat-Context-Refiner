@@ -45,6 +45,26 @@
   }
 
   /**
+   * Helper: Normalize insignificant whitespace for duplicate comparison.
+   * Collapses all consecutive whitespace sequences (\r, \n, \t, spaces) to a single space, and trims.
+   * Preserves decimal numbers and version strings intact.
+   */
+  function normalizeWhitespaceForComparison(text) {
+    if (typeof text !== 'string') return '';
+    return text.replace(/\s+/g, ' ').trim();
+  }
+
+  /**
+   * Helper: Checks if targetText contains candidateClause, ignoring insignificant whitespace differences.
+   */
+  function containsClauseNormalized(targetText, candidateClause) {
+    if (!targetText || !candidateClause) return false;
+    const normTarget = normalizeWhitespaceForComparison(targetText);
+    const normCandidate = normalizeWhitespaceForComparison(candidateClause);
+    return normTarget.includes(normCandidate);
+  }
+
+  /**
    * Mock AI Provider for automated offline testing and predictable semantic evaluation.
    * Performs semantic analysis of user/assistant turns according to Compress-and-Replace rules.
    */
@@ -124,7 +144,7 @@
           }
 
           const formattedContent = `- ${cleanClause}.`;
-          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+          if (!containsClauseNormalized(masterText, cleanClause) && !proposals.some(p => containsClauseNormalized(p.proposedContent, cleanClause))) {
             proposals.push({
               id: `prop_${proposals.length + 1}`,
               targetSection: '## 2. Requirements',
@@ -156,7 +176,7 @@
             formattedContent = `- ${cleanClause}.`;
           }
 
-          if (!masterText.includes('1MB (1,048,576 bytes)') && !masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+          if (!masterText.includes('1MB (1,048,576 bytes)') && !containsClauseNormalized(masterText, cleanClause) && !proposals.some(p => containsClauseNormalized(p.proposedContent, cleanClause))) {
             proposals.push({
               id: `prop_${proposals.length + 1}`,
               targetSection: '## 3. Constraints',
@@ -203,7 +223,7 @@
             formattedContent = `- ${cleanClause}.`;
           }
 
-          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+          if (!containsClauseNormalized(masterText, cleanClause) && !proposals.some(p => containsClauseNormalized(p.proposedContent, cleanClause))) {
             proposals.push({
               id: `prop_${proposals.length + 1}`,
               targetSection: '## 4. Current Technical Specifications',
@@ -225,7 +245,7 @@
             cleanClause = `${openHeader[1].trim()} ${cleanClause}`;
           }
           const formattedContent = `- ${cleanClause}.`;
-          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+          if (!containsClauseNormalized(masterText, cleanClause) && !proposals.some(p => containsClauseNormalized(p.proposedContent, cleanClause))) {
             proposals.push({
               id: `prop_${proposals.length + 1}`,
               targetSection: '## 6. Open Items',
@@ -254,7 +274,7 @@
 
           // Avoid adding if already rejected or in Master
           const isExcluded = hasRejection && /reject/i.test(turnContent);
-          if (!isExcluded && !masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+          if (!isExcluded && !containsClauseNormalized(masterText, cleanClause) && !proposals.some(p => containsClauseNormalized(p.proposedContent, cleanClause))) {
             proposals.push({
               id: `prop_${proposals.length + 1}`,
               targetSection: '## 5. Accepted Decisions',
@@ -276,7 +296,7 @@
             cleanClause = `${refHeader[1].trim()} ${cleanClause}`;
           }
           const formattedContent = `- ${cleanClause}.`;
-          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+          if (!containsClauseNormalized(masterText, cleanClause) && !proposals.some(p => containsClauseNormalized(p.proposedContent, cleanClause))) {
             proposals.push({
               id: `prop_${proposals.length + 1}`,
               targetSection: '## 7. Implementation References',
@@ -298,7 +318,7 @@
             cleanClause = `${uncategorizedHeader[1].trim()} ${cleanClause}`;
           }
           const formattedContent = `- ${cleanClause}.`;
-          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+          if (!containsClauseNormalized(masterText, cleanClause) && !proposals.some(p => containsClauseNormalized(p.proposedContent, cleanClause))) {
             proposals.push({
               id: `prop_${proposals.length + 1}`,
               targetSection: '## 9. Uncategorized / Other',

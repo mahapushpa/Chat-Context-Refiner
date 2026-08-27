@@ -130,6 +130,7 @@
    * 
    * @param {Array<{role: string, content: string}>} allTurns - Extracted turns from current page
    * @param {object|null} checkpoint - Existing checkpoint record (if any)
+   * @param {string|null} [currentMasterHash] - Current Master hash to validate checkpoint freshness
    * @returns {{
    *   isIncremental: boolean,
    *   turns: Array,
@@ -141,7 +142,7 @@
    *   reason: string
    * }}
    */
-  function evaluateIncrementalSlice(allTurns, checkpoint) {
+  function evaluateIncrementalSlice(allTurns, checkpoint, currentMasterHash = null) {
     if (!Array.isArray(allTurns) || allTurns.length === 0) {
       return {
         isIncremental: false,
@@ -169,6 +170,23 @@
         isUpToDate: false,
         reason: 'NO_CHECKPOINT'
       };
+    }
+
+    // Case 1B: Master Hash Validation (If checkpoint contains baseMasterHash and currentMasterHash is provided)
+    if (checkpoint.baseMasterHash && typeof currentMasterHash === 'string' && currentMasterHash.length > 0) {
+      if (checkpoint.baseMasterHash !== currentMasterHash) {
+        // Master on disk has changed/recreated/restored -> Full Reconciliation
+        return {
+          isIncremental: false,
+          turns: allTurns,
+          count: totalCount,
+          fromIndex: 0,
+          toIndex: totalCount - 1,
+          totalTurns: totalCount,
+          isUpToDate: false,
+          reason: 'MASTER_HASH_DIVERGED'
+        };
+      }
     }
 
     // Case 2: Conversation Identity Verification (turn 0 role + content hash)

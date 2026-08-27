@@ -716,6 +716,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       if (response && response.status === 'ok') {
+        if (window.LocalAICheckpointManager) {
+          const storageKey = window.LocalAICheckpointManager.getCheckpointStorageKey(targetPath);
+          await browser.storage.local.remove([storageKey]);
+        }
         masterNotFoundBox.classList.add('hidden');
         await browser.storage.local.set({ selectedMasterPath: targetPath });
         await loadMasterFile();
@@ -1030,7 +1034,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       // 3. Milestone 8: Checkpoint & Incremental Slicing Evaluation
       if (!forceFull && window.LocalAICheckpointManager) {
         const checkpoint = await getStoredCheckpoint(targetPath);
-        const sliceResult = window.LocalAICheckpointManager.evaluateIncrementalSlice(conversationTurns, checkpoint);
+        let currentMasterHash = '';
+        if (window.LocalAIReconciler && typeof window.LocalAIReconciler.computeMasterHash === 'function') {
+          currentMasterHash = await window.LocalAIReconciler.computeMasterHash(masterText);
+        }
+        const sliceResult = window.LocalAICheckpointManager.evaluateIncrementalSlice(conversationTurns, checkpoint, currentMasterHash);
 
         if (sliceResult.isUpToDate) {
           // Zero new turns fast-path: conversation already synchronized through current turn
