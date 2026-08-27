@@ -7,7 +7,7 @@
 
 (function () {
   /**
-   * Standard Canonical 8-Section Technical Master Template.
+   * Standard Canonical 9-Section Technical Master Template.
    */
   const STANDARD_TECHNICAL_TEMPLATE = `# Project Master
 
@@ -26,6 +26,8 @@
 ## 7. Implementation References
 
 ## 8. History
+
+## 9. Uncategorized / Other
 `;
 
   /**

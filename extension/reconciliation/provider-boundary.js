@@ -267,6 +267,50 @@
             continue;
           }
         }
+
+        // --- SECTION 7: Implementation References ---
+        if (/implementation reference|reference:|repo link|repository reference/i.test(turnContent) && !/requirement|constraint|specification|decision/i.test(turnContent)) {
+          let cleanClause = extractDeclarativeClause(turnContent, /(?:let's add|new implementation reference|implementation reference\s*\d*[:\-]?|reference)[:\s]*/i) || turnContent;
+          const refHeader = turnContent.match(/(implementation reference\s*\d*[:\-]?\s*)/i);
+          if (refHeader && !cleanClause.toLowerCase().startsWith('implementation reference')) {
+            cleanClause = `${refHeader[1].trim()} ${cleanClause}`;
+          }
+          const formattedContent = `- ${cleanClause}.`;
+          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 7. Implementation References',
+              operation: 'ADD',
+              currentContent: '',
+              proposedContent: formattedContent,
+              reason: 'Implementation reference tracked by user.',
+              evidence: turnContent
+            });
+            continue;
+          }
+        }
+
+        // --- SECTION 9: Uncategorized / Other ---
+        if (/uncategorized|general note|project note|miscellaneous|other note|general notice|unclassified/i.test(turnContent) && !/requirement|constraint|specification|decision|open item/i.test(turnContent)) {
+          let cleanClause = extractDeclarativeClause(turnContent, /(?:let's record|let's add|new note|general note|project note|uncategorized\s*\d*[:\-]?|note|uncategorized)[:\s]*/i) || turnContent;
+          const uncategorizedHeader = turnContent.match(/(uncategorized\s*\d*[:\-]?\s*)/i);
+          if (uncategorizedHeader && !cleanClause.toLowerCase().startsWith('uncategorized')) {
+            cleanClause = `${uncategorizedHeader[1].trim()} ${cleanClause}`;
+          }
+          const formattedContent = `- ${cleanClause}.`;
+          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 9. Uncategorized / Other',
+              operation: 'ADD',
+              currentContent: '',
+              proposedContent: formattedContent,
+              reason: 'Meaningful project information that does not fit into standard structured sections.',
+              evidence: turnContent
+            });
+            continue;
+          }
+        }
       }
 
       if (proposals.length === 0) {

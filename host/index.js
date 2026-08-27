@@ -33,6 +33,8 @@ const STANDARD_TECHNICAL_TEMPLATE = `# Project Master
 ## 7. Implementation References
 
 ## 8. History
+
+## 9. Uncategorized / Other
 `;
 
 let inputBuffer = Buffer.alloc(0);

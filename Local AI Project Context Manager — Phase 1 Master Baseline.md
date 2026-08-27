@@ -340,6 +340,7 @@ Project Name
 6. Open Items
 7. Implementation References
 8. History
+9. Uncategorized / Other
 ```
 
 ## 10.1 Executive Summary
@@ -375,6 +376,10 @@ References to source files, drawings, code, documents, and other supporting mate
 Only meaningful historical changes whose context may matter later.
 
 Routine edits, rejected ideas, obsolete details, and ordinary discussion do not belong here.
+
+## 10.9 Uncategorized / Other
+
+Meaningful project information, operational notes, or general notices that do not fit into the existing structured sections. This section is intentionally a catch-all and must not be used to bypass appropriate classification when an existing section is applicable.
 
 ---
 
@@ -1210,7 +1215,7 @@ Only after these work should convenience features be expanded.
 - **Pluggable AI Provider Abstraction Boundary**: Isolated `AIProvider` base contract, test `MockAIProvider`, `GenericAPIProvider`, and `GeminiAPIProvider` preventing hard-coding to any specific vendor or model.
 - **Candidate Change Operations**: Structured candidate operations `ADD`, `MODIFY`, `REMOVE` with target section, current content, proposed content, rationale, and evidence quote.
 - **Proposal Persistence & Stale Protection (Milestone 5)**: Proposals stored in `browser.storage.local` with normalized SHA-256 `baseMasterHash`. Live verification flags stale proposals (`isStale: true`) and blocks acceptance if the Master file has diverged.
-- **Controlled Master Creation (Milestone 6)**: `master.create` initializes standard 8-section technical baseline (`STANDARD_TECHNICAL_TEMPLATE`). Rejects existing target files with `FILE_ALREADY_EXISTS` to prevent accidental overwrites.
+- **Controlled Master Creation (Milestone 6)**: `master.create` initializes standard 9-section technical baseline (`STANDARD_TECHNICAL_TEMPLATE`). Rejects existing target files with `FILE_ALREADY_EXISTS` to prevent accidental overwrites.
 - **Deterministic Master Assembler (Milestone 6)**: `applyProposalsToMaster` parses heading blocks, applies accepted changes to targeted sections, and validates assembled content $\le$ 1MB.
 - **Safe Master Write & Atomic Replacement (Milestone 6, Milestone 10)**: `master.write` verifies live disk `baseMasterHash`, rotates a bounded 3-generation backup (`<path>.bak.1`, `<path>.bak.2`, `<path>.bak.3`), stages new content to `<path>.<timestamp>.tmp`, and performs atomic replacement via `fs.renameSync` / `fs.promises.rename`.
 - **No Autonomous File Writing**: Physical filesystem creation and modification occur strictly upon explicit user interaction (`Create Standard Master` / `Apply Accepted Changes to Master`).
