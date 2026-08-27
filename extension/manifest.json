@@ -37,7 +37,6 @@
     }
   ],
   "action": {
-    "default_popup": "popup/popup.html",
     "default_title": "AI Chat Context Refiner",
     "default_icon": {
       "48": "icons/icon-48.svg",

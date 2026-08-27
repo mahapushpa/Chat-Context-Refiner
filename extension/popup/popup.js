@@ -530,10 +530,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     function updateApplyButtonState() {
       const currentProps = reconciliationEngine ? reconciliationEngine.getProposals() : [];
       const numAccepted = currentProps.filter(p => p.reviewState === 'accepted').length;
+      const numRejected = currentProps.filter(p => p.reviewState === 'rejected').length;
+      const allRejected = currentProps.length > 0 && numRejected === currentProps.length;
+
       if (numAccepted > 0 && !isStale) {
+        setReconcileStatus('success', `${numAccepted} of ${currentProps.length} Accepted`);
+        reconcileSummaryText.textContent = `Proposed Changes (${numAccepted} accepted):`;
         btnApplyProposals.disabled = false;
         btnApplyProposals.querySelector('.btn-text').textContent = `Apply ${numAccepted} Accepted Change(s) to Master`;
+      } else if (allRejected) {
+        if (currentProps.length === 1) {
+          setReconcileStatus('idle', 'Proposal Rejected');
+          reconcileSummaryText.textContent = 'No changes will be applied.';
+        } else {
+          setReconcileStatus('idle', 'All Proposals Rejected');
+          reconcileSummaryText.textContent = 'All proposals rejected — No changes will be applied.';
+        }
+        btnApplyProposals.disabled = true;
+        btnApplyProposals.querySelector('.btn-text').textContent = 'Apply Accepted Changes to Master';
       } else {
+        if (!isStale) {
+          setReconcileStatus('success', `${currentProps.length} Proposed`);
+          reconcileSummaryText.textContent = result.summary || `Proposed ${currentProps.length} change(s):`;
+        }
         btnApplyProposals.disabled = true;
         btnApplyProposals.querySelector('.btn-text').textContent = 'Apply Accepted Changes to Master';
       }
@@ -867,11 +886,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       // Step 2: Assemble new Master content from accepted proposals
-      const currentProposals = reconciliationEngine.getProposals();
+      const currentProposals = reconciliationEngine ? reconciliationEngine.getProposals() : [];
+      const numAccepted = currentProposals.filter(p => p.reviewState === 'accepted').length;
+      if (numAccepted === 0) {
+        throw new Error('No proposals were marked as Accepted.');
+      }
+
       const assembleRes = window.LocalAIAssembler.applyProposalsToMaster(masterText, currentProposals);
 
       if (!assembleRes.modified) {
-        throw new Error('No proposals were marked as Accepted.');
+        // Safe Idempotent No-Op: Master already contains all accepted proposals
+        setReconcileStatus('success', 'Up to Date');
+        reconcileNoChangeBox.classList.remove('hidden');
+        reconcileNoChangeDesc.textContent = 'Master already contains the accepted information. No disk changes were required.';
+        reconcileProposalsBox.classList.add('hidden');
+        browser.storage.local.remove(['activeProposalData']).catch(() => {});
+        return;
       }
 
       // Step 3: Send atomic write request to Native Host with baseMasterHash

@@ -27,6 +27,24 @@
   }
 
   /**
+   * Helper: Extract clean sentence following a trigger pattern without truncating on decimal numbers (e.g. 1.3, 3.45).
+   * A period only terminates the sentence if it is not followed by a digit.
+   */
+  function extractDeclarativeClause(text, triggerPattern) {
+    const match = text.match(triggerPattern);
+    if (!match) return null;
+    const startIndex = match.index + match[0].length;
+    const remaining = text.slice(startIndex).trim();
+
+    // Find sentence end: period followed by non-digit or end-of-string, or newline
+    const sentenceEndMatch = remaining.match(/(?:\.(?!\d)(?:\s+|$)|[\r\n]|$)/);
+    let sentence = sentenceEndMatch ? remaining.slice(0, sentenceEndMatch.index).trim() : remaining.trim();
+
+    sentence = sentence.replace(/[\.\s]+$/, '');
+    return sentence;
+  }
+
+  /**
    * Mock AI Provider for automated offline testing and predictable semantic evaluation.
    * Performs semantic analysis of user/assistant turns according to Compress-and-Replace rules.
    */
@@ -57,7 +75,7 @@
       // 1. Analyze for Explicit Rejections / Discarded Suggestions
       const hasRejection = /no,|don't|do not|reject|stick with|not use/i.test(userText);
       const isTentativeOnly = /what if|maybe|could we|wondering|how about|\?/i.test(userText) && 
-                              !/we decided|let's lock|let's make|accepted|confirm|replace|new requirement/i.test(userText);
+                              !/we decided|let's lock|let's make|accepted|confirm|replace|new requirement|let's formally agree|formally agreed|locked decision/i.test(userText);
 
       if (isTentativeOnly) {
         return {
@@ -67,68 +85,187 @@
         };
       }
 
-      // 2. Detect Explicit Requirement / Decision Updates
-      // Scenario A: Modified Requirement / Replaced Specification (A -> B)
-      if (/replace|lock.*as the requirement|make.*requirement|native host.*read/i.test(userText) && !hasRejection) {
-        if (/native host.*read/i.test(userText) && masterText.includes('Old API sync mechanism')) {
-          proposals.push({
-            id: `prop_${proposals.length + 1}`,
-            targetSection: '## 2. Requirements',
-            operation: 'MODIFY',
-            currentContent: '- Requirement 2: Old API sync mechanism.',
-            proposedContent: '- Requirement 2: Native host securely validates and reads the selected markdown file.',
-            reason: 'User explicitly replaced the old API sync mechanism with Native Messaging Host read requirement.',
-            evidence: userTurns.find(t => /native host|requirement/i.test(t.content))?.content || 'User locked Native Host requirement.'
-          });
+      // 2. Iterate through user turns to detect declarative project statements
+      for (const turn of userTurns) {
+        const turnContent = turn.content;
+
+        // Skip turns that are pure rejections without a replacement or explicit decision
+        if (/no,|reject|don't use|not use/i.test(turnContent) && !/replace.*with|we decided|formally agree|let's agree/i.test(turnContent)) {
+          continue;
         }
-      }
 
-      // Scenario B: New Explicit Constraint or Requirement (ADD)
-      if (/new constraint|must cap.*1mb|limit.*1mb|strict file size/i.test(userText)) {
-        if (!masterText.includes('1MB') && !masterText.includes('1,048,576 bytes')) {
-          proposals.push({
-            id: `prop_${proposals.length + 1}`,
-            targetSection: '## 3. Constraints',
-            operation: 'ADD',
-            currentContent: '',
-            proposedContent: '- Master file size is strictly capped at 1MB (1,048,576 bytes).',
-            reason: 'Explicit new project constraint established during discussion.',
-            evidence: userTurns.find(t => /1mb|constraint/i.test(t.content))?.content || 'User established 1MB constraint.'
-          });
+        // --- SECTION 2: Requirements ---
+        // Scenario 2A: Replaced / Modified Requirement
+        if (/replace.*old sync mechanism|lock native host.*requirement|replace.*old API sync/i.test(turnContent)) {
+          if (masterText.includes('Old API sync mechanism')) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 2. Requirements',
+              operation: 'MODIFY',
+              currentContent: '- Requirement 2: Old API sync mechanism.',
+              proposedContent: '- Requirement 2: Native host securely validates and reads the selected markdown file.',
+              reason: 'User explicitly replaced the old API sync mechanism with Native Messaging Host read requirement.',
+              evidence: turnContent
+            });
+            continue;
+          }
         }
-      }
 
-      // Scenario C: Explicit Decision / Specification (ADD / MODIFY)
-      if (/decided to use|locked decision|accepted decision|we agreed on|let's make.*specification/i.test(userText)) {
-        const decisionMatch = userText.match(/(?:decided to use|locked decision|accepted decision|we agreed on|let's make)\s+([^.\n]+)/i);
-        const rawDecision = decisionMatch ? decisionMatch[1].trim() : 'New architecture approach accepted.';
-        const cleanDecision = rawDecision.replace(/\s+the selected specification$/i, '');
+        // Scenario 2B: Explicit Requirement Declaration
+        const reqMatch = turnContent.match(/(?:let's formally agree on|let's agree on|formally agreed on|we agreed on|we decided on|accepted decision|locked decision|new requirement|let's record)?\s*(requirement\s*\d*[:\-]?\s*[^.\n]+(?:\.(?!\d)[^.\n]*)*)/i);
+        if (reqMatch && /requirement/i.test(turnContent)) {
+          const rawClause = extractDeclarativeClause(turnContent, /(?:let's formally agree on|let's agree on|formally agreed on|we agreed on|we decided on|accepted decision|locked decision|new requirement|let's record)[:\s]*/i) || reqMatch[1];
+          let cleanClause = rawClause.trim();
+          if (!cleanClause.toLowerCase().startsWith('requirement')) {
+            const reqHeader = turnContent.match(/(requirement\s*\d*[:\-]?\s*)/i);
+            if (reqHeader) {
+              cleanClause = `${reqHeader[1].trim()} ${cleanClause}`;
+            }
+          }
 
-        if (!hasRejection || !userText.toLowerCase().includes(`reject ${cleanDecision.toLowerCase()}`)) {
-          proposals.push({
-            id: `prop_${proposals.length + 1}`,
-            targetSection: '## 5. Accepted Decisions',
-            operation: 'ADD',
-            currentContent: '',
-            proposedContent: `- ${new Date().toISOString().split('T')[0]}: ${cleanDecision}.`,
-            reason: 'Explicit architecture decision recorded by user.',
-            evidence: userTurns.find(t => /decided|locked|accepted|agreed|make/i.test(t.content))?.content || 'User decision.'
-          });
+          const formattedContent = `- ${cleanClause}.`;
+          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 2. Requirements',
+              operation: 'ADD',
+              currentContent: '',
+              proposedContent: formattedContent,
+              reason: 'Explicit project requirement established by user.',
+              evidence: turnContent
+            });
+            continue;
+          }
         }
-      }
 
-      // Scenario D: Superseded / Obsolete item removal (REMOVE)
-      if (/remove.*from active master|obsolete.*remove|superseded/i.test(userText)) {
-        if (masterText.includes('Temporary debug logging')) {
-          proposals.push({
-            id: `prop_${proposals.length + 1}`,
-            targetSection: '## 4. Current Technical Specifications',
-            operation: 'REMOVE',
-            currentContent: '- Temporary debug logging enabled on all ports.',
-            proposedContent: '',
-            reason: 'Temporary debugging specification is obsolete and explicitly removed to keep active Master clean.',
-            evidence: userTurns.find(t => /remove|obsolete/i.test(t.content))?.content || 'User requested removal.'
-          });
+        // --- SECTION 3: Constraints ---
+        if (/constraint|must cap.*1mb|limit.*1mb|strict file size/i.test(turnContent)) {
+          const rawClause = extractDeclarativeClause(turnContent, /(?:let's also add|we established a|new constraint|constraint\s*\d*[:\-]?|let's agree on|formally agreed on)[:\s]*/i) || 'Master file size is strictly capped at 1MB (1,048,576 bytes)';
+          let cleanClause = rawClause.trim();
+
+          let formattedContent = '';
+          if (/constraint\s*\d+/i.test(turnContent)) {
+            const constrHeader = turnContent.match(/(constraint\s*\d*[:\-]?\s*)/i);
+            if (constrHeader && !cleanClause.toLowerCase().startsWith('constraint')) {
+              cleanClause = `${constrHeader[1].trim()} ${cleanClause}`;
+            }
+            formattedContent = `- ${cleanClause}.`;
+          } else if (/must cap.*1mb|limit.*1mb|strict file size/i.test(turnContent)) {
+            formattedContent = '- Master file size is strictly capped at 1MB (1,048,576 bytes).';
+          } else {
+            formattedContent = `- ${cleanClause}.`;
+          }
+
+          if (!masterText.includes('1MB (1,048,576 bytes)') && !masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 3. Constraints',
+              operation: 'ADD',
+              currentContent: '',
+              proposedContent: formattedContent,
+              reason: 'Explicit new project constraint established during discussion.',
+              evidence: turnContent
+            });
+            continue;
+          }
+        }
+
+        // --- SECTION 4: Current Technical Specifications ---
+        // Scenario 4A: Removal of obsolete item (REMOVE)
+        if (/remove.*from active master|obsolete.*remove|superseded/i.test(turnContent)) {
+          if (masterText.includes('Temporary debug logging')) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 4. Current Technical Specifications',
+              operation: 'REMOVE',
+              currentContent: '- Temporary debug logging enabled on all ports.',
+              proposedContent: '',
+              reason: 'Temporary debugging specification is obsolete and explicitly removed to keep active Master clean.',
+              evidence: turnContent
+            });
+            continue;
+          }
+        }
+
+        // Scenario 4B: Explicit Specification Addition
+        if (/specification|selected specification|stdio framing/i.test(turnContent) && !/requirement|constraint/i.test(turnContent)) {
+          let cleanClause = extractDeclarativeClause(turnContent, /(?:let's make|let's add|new specification|specification\s*\d*[:\-]?|specification)[:\s]*/i) || 'Stdio framing with 32-bit LE length prefix';
+          cleanClause = cleanClause.replace(/\s+the selected specification$/i, '').trim();
+
+          let formattedContent = '';
+          if (/specification\s*\d+/i.test(turnContent)) {
+            const specHeader = turnContent.match(/(specification\s*\d*[:\-]?\s*)/i);
+            if (specHeader && !cleanClause.toLowerCase().startsWith('specification')) {
+              cleanClause = `${specHeader[1].trim()} ${cleanClause}`;
+            }
+            formattedContent = `- ${cleanClause}.`;
+          } else {
+            formattedContent = `- ${cleanClause}.`;
+          }
+
+          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 4. Current Technical Specifications',
+              operation: 'ADD',
+              currentContent: '',
+              proposedContent: formattedContent,
+              reason: 'Explicit technical specification recorded by user.',
+              evidence: turnContent
+            });
+            continue;
+          }
+        }
+
+        // --- SECTION 6: Open Items ---
+        if (/open item/i.test(turnContent)) {
+          let cleanClause = extractDeclarativeClause(turnContent, /(?:let's add|new open item|open item\s*\d*[:\-]?|open item)[:\s]*/i) || turnContent;
+          const openHeader = turnContent.match(/(open item\s*\d*[:\-]?\s*)/i);
+          if (openHeader && !cleanClause.toLowerCase().startsWith('open item')) {
+            cleanClause = `${openHeader[1].trim()} ${cleanClause}`;
+          }
+          const formattedContent = `- ${cleanClause}.`;
+          if (!masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 6. Open Items',
+              operation: 'ADD',
+              currentContent: '',
+              proposedContent: formattedContent,
+              reason: 'Explicit open item tracked by user.',
+              evidence: turnContent
+            });
+            continue;
+          }
+        }
+
+        // --- SECTION 5: Accepted Decisions ---
+        if (/decided to use|we decided on|we decided to|locked decision|accepted decision|we agreed on|formally agreed on|let's agree on|decision:/i.test(turnContent)) {
+          let cleanClause = extractDeclarativeClause(turnContent, /(?:decided to use|we decided on|we decided to|locked decision|accepted decision|we agreed on|formally agreed on|let's agree on|decision)[:\s]*/i) || 'New architecture decision accepted';
+          cleanClause = cleanClause.replace(/\s+the selected specification$/i, '').trim();
+
+          // Check if clause starts with a date like YYYY-MM-DD:
+          let formattedContent = '';
+          if (/^\d{4}-\d{2}-\d{2}:/i.test(cleanClause)) {
+            formattedContent = `- ${cleanClause}.`;
+          } else {
+            formattedContent = `- ${new Date().toISOString().split('T')[0]}: ${cleanClause}.`;
+          }
+
+          // Avoid adding if already rejected or in Master
+          const isExcluded = hasRejection && /reject/i.test(turnContent);
+          if (!isExcluded && !masterText.includes(cleanClause) && !proposals.some(p => p.proposedContent.includes(cleanClause))) {
+            proposals.push({
+              id: `prop_${proposals.length + 1}`,
+              targetSection: '## 5. Accepted Decisions',
+              operation: 'ADD',
+              currentContent: '',
+              proposedContent: formattedContent,
+              reason: 'Explicit architecture decision recorded by user.',
+              evidence: turnContent
+            });
+            continue;
+          }
         }
       }
 

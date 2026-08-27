@@ -19,28 +19,20 @@ const MAX_STREAM_MSG_SIZE = 2 * 1024 * 1024; // 2 MB Native Messaging stream lim
 const STANDARD_TECHNICAL_TEMPLATE = `# Project Master
 
 ## 1. Executive Summary
-Brief project summary, core objective, and current status.
 
 ## 2. Requirements
-- Requirement 1: User explicitly selects and manages the project master file.
 
 ## 3. Constraints
-- Constraint 1: Must operate locally on the user machine.
 
 ## 4. Current Technical Specifications
-- Specification 1: Stdio transport with 32-bit LE binary framing.
 
 ## 5. Accepted Decisions
-- Initial standard technical project master created.
 
 ## 6. Open Items
-- None currently.
 
 ## 7. Implementation References
-- None currently.
 
 ## 8. History
-- Project initialized with standard 8-section technical baseline.
 `;
 
 let inputBuffer = Buffer.alloc(0);
