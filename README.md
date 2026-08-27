@@ -38,10 +38,10 @@ Local-Hydration-Engine/
 │   │   ├── popup.css                                               (Visual styling)
 │   │   └── popup.js                                                (Controller, state management, M1–M11 UI)
 │   └── reconciliation/
-│       ├── ai-provider.js                                          (Pluggable AI provider contracts, M4)
 │       ├── assembler.js                                            (Deterministic heading-path assembler, M6, M9)
 │       ├── checkpoint-manager.js                                   (Root & anchor signature slicing, M8)
 │       ├── preparation.js                                          (Reconciliation input payload builder, M4, M8)
+│       ├── provider-boundary.js                                    (Pluggable AI provider contracts & mock rules, M4)
 │       └── reconciler.js                                           (Candidate change reasoning engine, M5, M8)
 ├── host/                                                           (Node.js Native Messaging Host)
 │   ├── index.js                                                    (32-bit LE stdio framing, atomic writes, M10 3-gen backup)
@@ -53,6 +53,7 @@ Local-Hydration-Engine/
     ├── test-host-framing.js                                        (M1 stdio framing & ping tests)
     ├── test-milestone2.js                                          (M2 controlled master.read tests)
     ├── test-reconciliation.js                                      (M4 hybrid reconciliation tests)
+    ├── test-real-provider.js                                       (M4 real-provider boundary tests)
     ├── test-milestone5.js                                          (M5 proposal persistence & stale hash tests)
     ├── test-milestone6.js                                          (M6 master.create & atomic write tests)
     ├── test-tab-resolution.js                                      (M3 multi-tab window resolution tests)
@@ -72,7 +73,7 @@ Local-Hydration-Engine/
 | **M1** | Native Host stdio 32-bit LE binary length framing & diagnostic ping | **Locked** | Passed (`test-host-framing.js`) |
 | **M2** | Controlled `master.read` with 1MB size limit & `.md` extension safety | **Locked** | Passed (`test-milestone2.js`) |
 | **M3** | ChatGPT conversation DOM acquisition, Markdown normalization, & tab resolution | **Locked** | Passed (`test-extractor.js`, `test-tab-resolution.js`) |
-| **M4** | Hybrid reconciliation preparation & pluggable AI provider abstraction boundary | **Locked** | Passed (`test-reconciliation.js`) |
+| **M4** | Hybrid reconciliation preparation & pluggable AI provider abstraction boundary | **Locked** | Passed (`test-reconciliation.js`, `test-real-provider.js`) |
 | **M5** | Candidate change identification, proposal persistence, & live stale hash protection | **Locked** | Passed (`test-milestone5.js`) |
 | **M6** | Safe `master.create` with template, deterministic section assembly, & atomic writes | **Locked** | Passed (`test-milestone6.js`) |
 | **M7** | Context Hydration Engine: verbatim Master preservation, prompt framing, clipboard delivery | **Locked** | Passed (`test-hydration-engine.js`) |
@@ -105,6 +106,7 @@ node tests/test-extractor.js
 node tests/test-host-framing.js
 node tests/test-milestone2.js
 node tests/test-reconciliation.js
+node tests/test-real-provider.js
 node tests/test-milestone5.js
 node tests/test-milestone6.js
 node tests/test-tab-resolution.js
@@ -115,5 +117,5 @@ node tests/test-milestone10.js
 node tests/test-milestone11.js
 ```
 
-All 12 automated test suites execute offline and pass with a 100% pass rate — 87 tests passed, 0 failed.
+All 13 standard test suites execute offline and pass with a 100% pass rate.
 

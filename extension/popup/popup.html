@@ -10,242 +10,12 @@
   <div class="container">
     <header class="header">
       <div class="logo-title">
-        <img class="app-icon" src="../icons/maps_logo.png" alt="MAPS Logo">
         <span class="app-name">AI Chat Context Refiner</span>
       </div>
       <span class="badge">Phase 1</span>
     </header>
 
-    <!-- Milestone 8 & 6: Master Reconciliation, Review & Safe Write Card -->
-    <section class="card highlight-card">
-      <div class="card-header">
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span class="card-title">Master Reconciliation</span>
-          <span id="reconcile-slice-badge" class="badge-slice hidden">Incremental</span>
-        </div>
-        <div class="status-indicator">
-          <span id="reconcile-status-dot" class="dot dot-idle"></span>
-          <span id="reconcile-status-text" class="status-label">Ready</span>
-        </div>
-      </div>
-
-      <div class="btn-row">
-        <button id="btn-reconcile" class="primary-btn">
-          <span class="btn-text">Update Master</span>
-        </button>
-        <button id="btn-reconcile-full" class="secondary-btn" title="Force full reconciliation of entire conversation history">
-          <span class="btn-text">🔄 Full Scan</span>
-        </button>
-      </div>
-
-      <!-- Success / Written Confirmation Box -->
-      <div id="reconcile-success-box" class="info-block success-block hidden">
-        <div class="info-banner">
-          <span class="info-banner-icon">✓</span>
-          <span class="info-banner-title">Master Updated Safely</span>
-        </div>
-        <p id="reconcile-success-desc" class="info-banner-desc">Master updated via atomic replacement. 3-generation backup rotation maintained.</p>
-        <span id="reconcile-backup-meta" class="meta-backup-label"></span>
-      </div>
-
-      <!-- Stale Proposal Warning Alert -->
-      <div id="reconcile-stale-banner" class="stale-banner hidden">
-        <div class="stale-banner-header">
-          <span class="stale-banner-icon">⚠️</span>
-          <span class="stale-banner-title">Master Modified Externally (Stale)</span>
-        </div>
-        <p class="stale-banner-desc">The local Master file on disk has changed since this proposal was generated. Acceptance is blocked. Please run "Update Master" again.</p>
-      </div>
-
-      <!-- No Change Status Box -->
-      <div id="reconcile-no-change-box" class="info-block hidden">
-        <div class="info-banner">
-          <span class="info-banner-icon">✓</span>
-          <span class="info-banner-title">No Master Update Required</span>
-        </div>
-        <p id="reconcile-no-change-desc" class="info-banner-desc">Conversation contains no accepted project changes differing from the current Master.</p>
-      </div>
-
-      <!-- Proposals List Box -->
-      <div id="reconcile-proposals-box" class="proposals-container hidden">
-        <div class="proposals-header">
-          <span id="reconcile-summary-text" class="summary-label">Proposed Changes:</span>
-          <span id="reconcile-base-hash" class="info-hash-label"></span>
-        </div>
-        <div id="reconcile-proposals-list" class="proposals-list"></div>
-
-        <!-- Apply Accepted Changes Action Button -->
-        <div class="apply-actions-row">
-          <button id="btn-apply-proposals" class="primary-btn btn-apply" disabled>
-            <span class="btn-text">Apply Accepted Changes to Master</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Error Display -->
-      <div id="reconcile-error-box" class="error-block hidden">
-        <span id="reconcile-error-text"></span>
-      </div>
-
-      <div class="card-footnote">
-        Master lifecycle: Safe Create, Reconcile, Review, and Atomic Write with 3-generation backup rotation.
-      </div>
-    </section>
-
-    <!-- Milestone 7: Context Hydration (New Chat) Card -->
-    <section class="card highlight-card">
-      <div class="card-header">
-        <span class="card-title">Context Hydration (New Chat)</span>
-        <div class="status-indicator">
-          <span id="hydration-status-dot" class="dot dot-idle"></span>
-          <span id="hydration-status-text" class="status-label">Ready</span>
-        </div>
-      </div>
-
-      <p class="card-desc">Prepare the current accepted Project Master as clean context for a new ChatGPT conversation.</p>
-
-      <div class="btn-row">
-        <button id="btn-hydrate" class="primary-btn">
-          <span class="btn-text">📋 Copy Context for New Chat</span>
-        </button>
-        <button id="btn-open-chatgpt" class="secondary-btn" title="Open https://chatgpt.com/ in a new tab">
-          <span class="btn-text">↗ Open New AI Chat</span>
-        </button>
-      </div>
-
-      <!-- Success / Copied Notification Box -->
-      <div id="hydration-success-box" class="info-block success-block hidden">
-        <div class="info-banner">
-          <span class="info-banner-icon">✓</span>
-          <span class="info-banner-title">Context Copied to Clipboard</span>
-        </div>
-        <p id="hydration-success-desc" class="info-banner-desc">Authoritative Master read from disk and formatted. Paste (Ctrl+V) into your new ChatGPT conversation.</p>
-        <div id="hydration-stats-badges" class="stats-row hydration-stats-row">
-          <div class="stat-badge">
-            <span class="stat-label">Characters:</span>
-            <span id="hydration-stat-chars" class="stat-val">0</span>
-          </div>
-          <div class="stat-badge">
-            <span class="stat-label">Words:</span>
-            <span id="hydration-stat-words" class="stat-val">0</span>
-          </div>
-          <div class="stat-badge">
-            <span class="stat-label">Est. Tokens:</span>
-            <span id="hydration-stat-tokens" class="stat-val">0</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Error Display -->
-      <div id="hydration-error-box" class="error-block hidden">
-        <span id="hydration-error-text"></span>
-      </div>
-
-      <!-- Read-Only Context Preview (Collapsible) -->
-      <details id="hydration-preview-details" class="preview-details hidden">
-        <summary class="preview-summary">
-          <span>View Formatted Context Payload</span>
-        </summary>
-        <div class="preview-body">
-          <textarea id="hydration-preview-text" class="code-block preview-textarea" readonly spellcheck="false"></textarea>
-          <div class="btn-row" style="margin-top: 6px;">
-            <button id="btn-copy-preview" class="secondary-btn btn-sm">
-              <span class="btn-text">Copy Preview</span>
-            </button>
-          </div>
-        </div>
-      </details>
-
-      <div class="card-footnote">
-        Hydration uses live disk read. Framing is prompt-safe without hidden system overrides.
-      </div>
-    </section>
-
-    <!-- Milestone 6 & 2: Project Master Selection & Creation Card -->
-    <details class="card collapsible-card" open>
-      <summary class="card-header summary-header">
-        <span class="card-title">Project Master (.md)</span>
-        <div class="status-indicator">
-          <span id="master-status-dot" class="dot dot-idle"></span>
-          <span id="master-status-text" class="status-label">No Master Selected</span>
-        </div>
-      </summary>
-
-      <div class="collapsible-body">
-        <div class="input-group">
-          <label for="master-path-input" class="input-label">Master File Path (.md):</label>
-          <input 
-            type="text" 
-            id="master-path-input" 
-            class="text-input" 
-            placeholder="Select with Browse or enter E:\path\to\master.md" 
-            spellcheck="false" 
-            autocomplete="off" 
-          />
-        </div>
-
-        <div class="btn-row master-btn-row">
-          <button id="btn-browse-master" class="secondary-btn" title="Select an existing Markdown Master file with native file browser">
-            <span class="btn-text">📁 Browse...</span>
-          </button>
-          <button id="btn-new-master" class="secondary-btn" title="Choose a location and create a new Master file">
-            <span class="btn-text">➕ New Master...</span>
-          </button>
-          <button id="btn-read-master" class="secondary-btn" title="Read and load the current path">
-            <span class="btn-text">🔄 Read</span>
-          </button>
-        </div>
-
-        <!-- Non-existent Master Prompt Box (FILE_NOT_FOUND -> Create Master Here) -->
-        <div id="master-not-found-box" class="warning-block hidden">
-          <div class="warning-header">
-            <span class="warning-icon">⚠️</span>
-            <span class="warning-title">Master File Not Found</span>
-          </div>
-          <p class="warning-desc">The selected Master file does not exist at this location.<br>You can create a new Project Master here using the standard Phase 1 template.</p>
-          <button id="btn-create-master" class="primary-btn btn-create-master">
-            <span class="btn-text">Create Master Here</span>
-          </button>
-        </div>
-
-        <!-- Master File Metadata -->
-        <div id="master-meta-box" class="host-info hidden">
-          <div class="info-row">
-            <span class="info-label">File:</span>
-            <span id="meta-filename" class="info-value">--</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Size:</span>
-            <span id="meta-filesize" class="info-value">--</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Last Modified:</span>
-            <span id="meta-filemtime" class="info-value">--</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">SHA-256 Hash:</span>
-            <span id="meta-filehash" class="info-value">--</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">Read Latency:</span>
-            <span id="meta-latency" class="info-value">-- ms</span>
-          </div>
-        </div>
-
-        <!-- Master Content Preview -->
-        <div id="master-content-box" class="log-block hidden">
-          <span class="log-label">Content Preview:</span>
-          <pre id="master-content-preview" class="code-block"></pre>
-        </div>
-
-        <!-- Master Error Display -->
-        <div id="master-error-box" class="error-block hidden">
-          <span id="master-error-text"></span>
-        </div>
-      </div>
-    </details>
-
-    <!-- Milestone 3: Current Conversation Acquisition Card -->
+    <!-- CARD 1: Current Conversation Acquisition Card -->
     <details class="card collapsible-card" open>
       <summary class="card-header summary-header">
         <span class="card-title">Current Conversation</span>
@@ -264,18 +34,18 @@
 
         <!-- Target Tab Diagnostic Information -->
         <div id="chat-target-info-box" class="host-info hidden">
-          <div class="info-row">
-            <span class="info-label">Target Tab Title:</span>
+          <div class="info-row chat-target-row">
+            <span class="info-label">Target Tab:</span>
             <span id="chat-target-title" class="info-value">--</span>
           </div>
-          <div class="info-row">
+          <div class="info-row chat-target-row">
             <span class="info-label">Active Tab URL:</span>
             <span id="chat-target-url" class="info-value">--</span>
           </div>
         </div>
 
         <div class="btn-row">
-          <button id="btn-read-chat" class="secondary-btn">
+          <button id="btn-read-chat" class="secondary-btn btn-full-width">
             <span class="btn-text">Read Current Conversation</span>
           </button>
         </div>
@@ -311,7 +81,186 @@
       </div>
     </details>
 
-    <!-- Milestone 1: Native Host Diagnostic (Ping/Pong) -->
+    <!-- CARD 2: Master Reconciliation, Review & Safe Write Card -->
+    <section class="card highlight-card">
+      <div class="card-header">
+        <span class="card-title">Master Reconciliation</span>
+        <div class="status-indicator">
+          <span id="reconcile-status-dot" class="dot dot-idle"></span>
+          <span id="reconcile-status-text" class="status-label">Ready</span>
+        </div>
+      </div>
+
+      <div class="btn-row reconcile-btn-row">
+        <button id="btn-reconcile" class="primary-btn">
+          <span class="btn-text">Update Master</span>
+        </button>
+        <button id="btn-reconcile-full" class="secondary-btn" title="Force full reconciliation of entire conversation history">
+          <span class="btn-text">🔄 Full Scan</span>
+        </button>
+      </div>
+
+      <!-- Success / Written Confirmation Box -->
+      <div id="reconcile-success-box" class="info-block success-block hidden">
+        <div class="info-banner">
+          <span class="info-banner-icon">✓</span>
+          <span class="info-banner-title">Master Updated</span>
+        </div>
+        <p id="reconcile-success-desc" class="info-banner-desc">Master updated.</p>
+      </div>
+
+      <!-- Stale Proposal Warning Alert -->
+      <div id="reconcile-stale-banner" class="stale-banner hidden">
+        <div class="stale-banner-header">
+          <span class="stale-banner-icon">⚠️</span>
+          <span class="stale-banner-title">Master Modified Externally (Stale)</span>
+        </div>
+        <p class="stale-banner-desc">The local Master file on disk has changed since this proposal was generated. Acceptance is blocked. Please run "Update Master" again.</p>
+      </div>
+
+      <!-- No Change Status Box -->
+      <div id="reconcile-no-change-box" class="info-block hidden">
+        <div class="info-banner">
+          <span class="info-banner-icon">✓</span>
+          <span class="info-banner-title">No Master Update Required</span>
+        </div>
+        <p id="reconcile-no-change-desc" class="info-banner-desc">Conversation contains no accepted project changes differing from the current Master.</p>
+      </div>
+
+      <!-- Proposals List Box -->
+      <div id="reconcile-proposals-box" class="proposals-container hidden">
+        <div class="proposals-header">
+          <span id="reconcile-summary-text" class="summary-label">Proposed Changes:</span>
+        </div>
+        <div id="reconcile-proposals-list" class="proposals-list"></div>
+
+        <!-- Apply Accepted Changes Action Button -->
+        <div class="apply-actions-row">
+          <button id="btn-apply-proposals" class="primary-btn btn-apply" disabled>
+            <span class="btn-text">Apply Accepted Changes to Master</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Error Display -->
+      <div id="reconcile-error-box" class="error-block hidden">
+        <span id="reconcile-error-text"></span>
+      </div>
+    </section>
+
+    <!-- CARD 3: Project Master (.md) Selection & Creation Card -->
+    <details class="card collapsible-card" open>
+      <summary class="card-header summary-header">
+        <span class="card-title">Project Master (.md)</span>
+        <div class="status-indicator">
+          <span id="master-status-dot" class="dot dot-idle"></span>
+          <span id="master-status-text" class="status-label">No Master Selected</span>
+        </div>
+      </summary>
+
+      <div class="collapsible-body">
+        <div class="input-group">
+          <label for="master-path-input" class="input-label">Master File Path (.md):</label>
+          <input 
+            type="text" 
+            id="master-path-input" 
+            class="text-input" 
+            placeholder="Select with Browse or enter E:\path\to\master.md" 
+            spellcheck="false" 
+            autocomplete="off" 
+          />
+        </div>
+
+        <div class="btn-row master-btn-row">
+          <button id="btn-browse-master" class="secondary-btn" title="Select an existing Markdown Master file with native file browser">
+            <span class="btn-text">📁 Browse...</span>
+          </button>
+          <button id="btn-new-master" class="secondary-btn" title="Choose a location and create a new Master file">
+            <span class="btn-text">➕ New Master...</span>
+          </button>
+          <button id="btn-read-master" class="secondary-btn" title="Read and load the current path">
+            <span class="btn-text">🔄 Read</span>
+          </button>
+        </div>
+
+        <!-- Non-existent Master Prompt Box (FILE_NOT_FOUND -> Create Master) -->
+        <div id="master-not-found-box" class="create-master-box hidden">
+          <button id="btn-create-master" class="primary-btn btn-create-master">
+            <span class="btn-text">Create Master</span>
+          </button>
+        </div>
+
+        <!-- Master Error Display -->
+        <div id="master-error-box" class="error-block hidden">
+          <span id="master-error-text"></span>
+        </div>
+      </div>
+    </details>
+
+    <!-- CARD 4: Context Hydration (New Chat) Card -->
+    <section class="card highlight-card">
+      <div class="card-header">
+        <span class="card-title">Context Hydration (New Chat)</span>
+        <div class="status-indicator">
+          <span id="hydration-status-dot" class="dot dot-idle"></span>
+          <span id="hydration-status-text" class="status-label">Ready</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-hydrate" class="primary-btn">
+          <span class="btn-text">📋 Copy Context for New Chat</span>
+        </button>
+        <button id="btn-open-chatgpt" class="secondary-btn" title="Open https://chatgpt.com/ in a new tab">
+          <span class="btn-text">↗ Open New AI Chat</span>
+        </button>
+      </div>
+
+      <!-- Success / Copied Notification Box -->
+      <div id="hydration-success-box" class="info-block success-block hidden">
+        <div class="info-banner">
+          <span class="info-banner-icon">✓</span>
+          <span class="info-banner-title">Context Copied to Clipboard</span>
+        </div>
+        <p id="hydration-success-desc" class="info-banner-desc">Paste (Ctrl+V) into your new ChatGPT conversation.</p>
+        <div id="hydration-stats-badges" class="stats-row hydration-stats-row">
+          <div class="stat-badge">
+            <span class="stat-label">Characters:</span>
+            <span id="hydration-stat-chars" class="stat-val">0</span>
+          </div>
+          <div class="stat-badge">
+            <span class="stat-label">Words:</span>
+            <span id="hydration-stat-words" class="stat-val">0</span>
+          </div>
+          <div class="stat-badge">
+            <span class="stat-label">Est. Tokens:</span>
+            <span id="hydration-stat-tokens" class="stat-val">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Display -->
+      <div id="hydration-error-box" class="error-block hidden">
+        <span id="hydration-error-text"></span>
+      </div>
+
+      <!-- Read-Only Context Preview (Collapsible) -->
+      <details id="hydration-preview-details" class="preview-details hidden">
+        <summary class="preview-summary">
+          <span>View Formatted Context Payload</span>
+        </summary>
+        <div class="preview-body">
+          <textarea id="hydration-preview-text" class="code-block preview-textarea" readonly spellcheck="false"></textarea>
+          <div class="btn-row" style="margin-top: 6px;">
+            <button id="btn-copy-preview" class="secondary-btn btn-sm">
+              <span class="btn-text">Copy Preview</span>
+            </button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- CARD 5: Native Host Diagnostic (Ping/Pong) Card -->
     <details class="card collapsible-card">
       <summary class="card-header summary-header">
         <span class="card-title">Native Host Diagnostic</span>
@@ -333,9 +282,11 @@
           </div>
         </div>
 
-        <button id="btn-ping" class="secondary-btn">
-          <span class="btn-text">Test Ping Connection</span>
-        </button>
+        <div class="btn-row">
+          <button id="btn-ping" class="secondary-btn btn-full-width">
+            <span class="btn-text">Test Ping Connection</span>
+          </button>
+        </div>
 
         <div id="ping-results-box" class="log-container hidden">
           <div class="log-block">
@@ -345,11 +296,6 @@
         </div>
       </div>
     </details>
-
-    <footer class="footer">
-      <div>© 2026 MAPS Technologies. All rights reserved • info@mapstech.co.in</div>
-      <div class="footer-sub">Dr Mahabir Prasad | Founder & CTO</div>
-    </footer>
   </div>
 
   <script src="../reconciliation/preparation.js"></script>

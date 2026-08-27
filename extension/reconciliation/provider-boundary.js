@@ -343,7 +343,7 @@
 
       return {
         noChangeRequired: false,
-        summary: `Identified ${proposals.length} meaningful project context change(s).`,
+        summary: `Identified ${proposals.length} meaningful context change(s).`,
         proposals: proposals
       };
     }

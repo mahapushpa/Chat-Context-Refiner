@@ -154,8 +154,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       setMasterStatus('idle', 'No Master Selected');
       setReconcileStatus('idle', 'No Master');
       cachedMasterContent = null;
-      masterMetaBox.classList.add('hidden');
-      masterContentBox.classList.add('hidden');
+      if (masterMetaBox) masterMetaBox.classList.add('hidden');
+      if (masterContentBox) masterContentBox.classList.add('hidden');
       masterNotFoundBox.classList.add('hidden');
       masterErrorBox.classList.add('hidden');
       reconcileNoChangeBox.classList.add('hidden');
@@ -178,8 +178,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       setReconcileStatus('error', 'Host Unavailable');
       masterErrorBox.classList.remove('hidden');
       masterErrorText.textContent = `Native Host Communication Error: ${sendErr.message || sendErr}`;
-      masterMetaBox.classList.add('hidden');
-      masterContentBox.classList.add('hidden');
+      if (masterMetaBox) masterMetaBox.classList.add('hidden');
+      if (masterContentBox) masterContentBox.classList.add('hidden');
       masterNotFoundBox.classList.add('hidden');
       reconcileNoChangeBox.classList.add('hidden');
       reconcileProposalsBox.classList.add('hidden');
@@ -196,24 +196,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (reconcileStatusText.textContent === 'Master Unavailable' || reconcileStatusText.textContent === 'No Master' || reconcileStatusText.textContent === 'Host Unavailable') {
         setReconcileStatus('idle', 'Ready');
       }
-      metaFilename.textContent = response.target.name;
-      metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
-      metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
+      if (metaFilename) metaFilename.textContent = response.target.name;
+      if (metaFilesize) metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
+      if (metaFilemtime) metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
       if (metaFilehash) {
         metaFilehash.textContent = response.target.hash ? `${response.target.hash.substring(0, 10)}...` : '--';
         metaFilehash.title = response.target.hash || '';
       }
-      metaLatency.textContent = `${elapsedMs} ms`;
-      masterMetaBox.classList.remove('hidden');
-      masterContentPreview.textContent = response.content;
-      masterContentBox.classList.remove('hidden');
+      if (metaLatency) metaLatency.textContent = `${elapsedMs} ms`;
+      if (masterMetaBox) masterMetaBox.classList.remove('hidden');
+      if (masterContentPreview) masterContentPreview.textContent = response.content;
+      if (masterContentBox) masterContentBox.classList.remove('hidden');
       masterErrorBox.classList.add('hidden');
       masterNotFoundBox.classList.add('hidden');
       return response.content;
     } else {
       cachedMasterContent = null;
-      masterMetaBox.classList.add('hidden');
-      masterContentBox.classList.add('hidden');
+      if (masterMetaBox) masterMetaBox.classList.add('hidden');
+      if (masterContentBox) masterContentBox.classList.add('hidden');
       reconcileNoChangeBox.classList.add('hidden');
       reconcileProposalsBox.classList.add('hidden');
       reconcileStaleBanner.classList.add('hidden');
@@ -348,11 +348,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     reconcileSummaryText.textContent = result.summary || `Proposed ${result.proposals.length} change(s):`;
-    if (result.baseMasterHash) {
-      reconcileBaseHash.textContent = `Base: ${result.baseMasterHash.substring(0, 10)}...`;
-      reconcileBaseHash.title = `SHA-256 Base Hash: ${result.baseMasterHash}`;
-    } else {
-      reconcileBaseHash.textContent = '';
+    if (reconcileBaseHash) {
+      if (result.baseMasterHash) {
+        reconcileBaseHash.textContent = `Base: ${result.baseMasterHash.substring(0, 10)}...`;
+        reconcileBaseHash.title = `SHA-256 Base Hash: ${result.baseMasterHash}`;
+      } else {
+        reconcileBaseHash.textContent = '';
+      }
     }
 
     reconcileProposalsList.innerHTML = '';
@@ -434,7 +436,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       card.appendChild(diffBox);
 
-      // Meta: Reason & Evidence
+      // Meta: Reason & Chat Evidence
       const metaBox = document.createElement('div');
       metaBox.className = 'proposal-meta';
 
@@ -448,7 +450,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (prop.evidence) {
         const evidenceEl = document.createElement('div');
         evidenceEl.className = 'proposal-evidence';
-        evidenceEl.textContent = `Evidence: "${prop.evidence}"`;
+        const chatStrong = document.createElement('strong');
+        chatStrong.textContent = 'Chat: ';
+        evidenceEl.appendChild(chatStrong);
+        const chatText = document.createElement('span');
+        chatText.textContent = `"${prop.evidence}"`;
+        evidenceEl.appendChild(chatText);
         metaBox.appendChild(evidenceEl);
       }
 
@@ -920,25 +927,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Step 4: Update UI and state
         cachedMasterContent = assembleRes.assembledText;
         setMasterStatus('success', 'Master Updated');
-        metaFilename.textContent = response.target.name;
-        metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
-        metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
+        if (metaFilename) metaFilename.textContent = response.target.name;
+        if (metaFilesize) metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
+        if (metaFilemtime) metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
         if (metaFilehash) {
           metaFilehash.textContent = response.target.hash ? `${response.target.hash.substring(0, 10)}...` : '--';
           metaFilehash.title = response.target.hash || '';
         }
-        masterContentPreview.textContent = assembleRes.assembledText;
-        masterMetaBox.classList.remove('hidden');
-        masterContentBox.classList.remove('hidden');
+        if (masterContentPreview) masterContentPreview.textContent = assembleRes.assembledText;
+        if (masterMetaBox) masterMetaBox.classList.remove('hidden');
+        if (masterContentBox) masterContentBox.classList.remove('hidden');
 
-        // Step 5: Show Success & Backup Confirmation Box
+        // Step 5: Show Success Confirmation Box
         reconcileSuccessBox.classList.remove('hidden');
-        reconcileSuccessDesc.textContent = `Applied ${assembleRes.proposalCount} change(s) via atomic replacement.`;
-        if (Array.isArray(response.target.backupGenerations) && response.target.backupGenerations.length > 0) {
-          const genCount = response.target.backupGenerations.length;
-          reconcileBackupMeta.textContent = `Backup Rotated: ${genCount} generation(s) maintained (${response.target.backupGenerations.map(g => `.bak.${g.generation}`).join(', ')})`;
-        } else {
-          reconcileBackupMeta.textContent = `Backup: ${response.target.backupPath} (${response.target.backupSizeBytes} bytes)`;
+        reconcileSuccessDesc.textContent = 'Master updated.';
+        if (reconcileBackupMeta) {
+          reconcileBackupMeta.textContent = '';
         }
 
         setReconcileStatus('success', 'Master Updated');
@@ -975,16 +979,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  async function saveCheckpointRecord(masterPath, allTurns, targetIndex, baseMasterHash) {
-    if (!masterPath || !allTurns || allTurns.length === 0 || !window.LocalAICheckpointManager) return;
-    const storageKey = window.LocalAICheckpointManager.getCheckpointStorageKey(masterPath);
+  async function saveCheckpointRecord(masterPath, conversationTurns, lastTurnIndex, baseMasterHash) {
+    if (!masterPath || !window.LocalAICheckpointManager || !conversationTurns) return;
     try {
-      const checkpoint = window.LocalAICheckpointManager.createCheckpointRecord({
-        masterPath: masterPath,
-        allTurns: allTurns,
-        targetIndex: targetIndex,
-        baseMasterHash: baseMasterHash
-      });
+      const checkpoint = window.LocalAICheckpointManager.createCheckpoint(
+        masterPath,
+        conversationTurns,
+        lastTurnIndex,
+        baseMasterHash
+      );
+      const storageKey = window.LocalAICheckpointManager.getCheckpointStorageKey(masterPath);
       await browser.storage.local.set({ [storageKey]: checkpoint });
     } catch (e) {
       console.warn('Failed to save checkpoint:', e);
@@ -1001,7 +1005,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     reconcileNoChangeBox.classList.add('hidden');
     reconcileProposalsBox.classList.add('hidden');
     reconcileStaleBanner.classList.add('hidden');
-    reconcileSliceBadge.classList.add('hidden');
+    if (reconcileSliceBadge) reconcileSliceBadge.classList.add('hidden');
     reconcileProposalsList.innerHTML = '';
 
     try {
@@ -1043,8 +1047,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (sliceResult.isUpToDate) {
           // Zero new turns fast-path: conversation already synchronized through current turn
           setReconcileStatus('success', 'Up to Date');
-          reconcileSliceBadge.textContent = 'Up to Date';
-          reconcileSliceBadge.classList.remove('hidden');
+          if (reconcileSliceBadge) {
+            reconcileSliceBadge.textContent = 'Up to Date';
+            reconcileSliceBadge.classList.remove('hidden');
+          }
           reconcileNoChangeBox.classList.remove('hidden');
           reconcileNoChangeDesc.textContent = `Conversation is up to date (${conversationTurns.length} turns evaluated). No new turns since last sync.`;
           btnApplyProposals.disabled = true;
@@ -1059,15 +1065,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             toIndex: sliceResult.toIndex,
             totalTurns: sliceResult.totalTurns
           };
-          reconcileSliceBadge.textContent = `Incremental (Turns ${sliceResult.fromIndex + 1}–${sliceResult.toIndex + 1})`;
-          reconcileSliceBadge.classList.remove('hidden');
+          if (reconcileSliceBadge) {
+            reconcileSliceBadge.textContent = `Incremental (Turns ${sliceResult.fromIndex + 1}–${sliceResult.toIndex + 1})`;
+            reconcileSliceBadge.classList.remove('hidden');
+          }
         } else {
+          if (reconcileSliceBadge) {
+            reconcileSliceBadge.textContent = `Full Scan (Turns 1–${conversationTurns.length})`;
+            reconcileSliceBadge.classList.remove('hidden');
+          }
+        }
+      } else {
+        if (reconcileSliceBadge) {
           reconcileSliceBadge.textContent = `Full Scan (Turns 1–${conversationTurns.length})`;
           reconcileSliceBadge.classList.remove('hidden');
         }
-      } else {
-        reconcileSliceBadge.textContent = `Full Scan (Turns 1–${conversationTurns.length})`;
-        reconcileSliceBadge.classList.remove('hidden');
       }
 
       // 4. Execute Semantic Reconciliation
@@ -1144,17 +1156,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (response && response.status === 'ok' && response.action === 'master.read') {
         // Update live cache and UI metadata to keep Master card synchronized
         cachedMasterContent = response.content;
-        metaFilename.textContent = response.target.name;
-        metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
-        metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
+        if (metaFilename) metaFilename.textContent = response.target.name;
+        if (metaFilesize) metaFilesize.textContent = `${response.target.sizeBytes} bytes`;
+        if (metaFilemtime) metaFilemtime.textContent = new Date(response.target.lastModified).toLocaleString();
         if (metaFilehash) {
           metaFilehash.textContent = response.target.hash ? `${response.target.hash.substring(0, 10)}...` : '--';
           metaFilehash.title = response.target.hash || '';
         }
-        metaLatency.textContent = `${elapsedMs} ms`;
-        masterContentPreview.textContent = response.content;
-        masterMetaBox.classList.remove('hidden');
-        masterContentBox.classList.remove('hidden');
+        if (metaLatency) metaLatency.textContent = `${elapsedMs} ms`;
+        if (masterContentPreview) masterContentPreview.textContent = response.content;
+        if (masterMetaBox) masterMetaBox.classList.remove('hidden');
+        if (masterContentBox) masterContentBox.classList.remove('hidden');
         masterNotFoundBox.classList.add('hidden');
         masterErrorBox.classList.add('hidden');
         setMasterStatus('success', 'Master Loaded');
